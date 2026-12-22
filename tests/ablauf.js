@@ -11,7 +11,7 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
   let wische = 0, runden = 0; const ab = Date.now();
   while (Date.now() - ab < 30000 && await js(`return e('fenster').hidden`)) {
     runden++;
-    const z = await js(`const s=sporenflut.spiel;let b=null;s.knoten.forEach(k=>{if(k.besitzer===1&&!k.auftrag)k.nachbarn.forEach(x=>{const y=s.knoten[x.zu],v=k.zahl-y.zahl*1.2;if(y.besitzer!==1&&v>3&&(!b||v>b.v))b={v,a:sporenflut.ort(k),b:sporenflut.ort(y)}})});return b`);
+    const z = await js(`const s=sporenflut.spiel;let b=null;s.knoten.forEach(k=>{if(k.besitzer===1&&!k.auftrag)k.nachbarn.forEach(x=>{const y=s.knoten[x.zu],v=k.zahl-y.zahl*1.2;if(y.besitzer!==1&&(v>3||k.zahl>=49)&&(!b||v>b.v))b={v,a:sporenflut.ort(k),b:sporenflut.ort(y)}})});return b`);
     // Absichtlich schlampig: daneben aufsetzen und schon nach 60 % des Wegs loslassen
     if (z) { const v = { x: z.b.x - z.a.x, y: z.b.y - z.a.y }; z.a.x += 22; z.a.y += 22; z.b = { x: z.a.x - 22 + v.x * 0.6 + 12, y: z.a.y - 22 + v.y * 0.6 - 12 };
       finger('touchStart', z.a); finger('touchMove', { x: (z.a.x + z.b.x) / 2, y: (z.a.y + z.b.y) / 2 }); finger('touchMove', z.b); finger('touchEnd'); wische++; }
@@ -32,6 +32,9 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
   assert.equal(await js(`return e('fTitel').textContent`), 'Überwuchert');
   await cdp('Page.navigate', { url: datei }); await T(800);
   assert.equal(await js(`return e('weiter').textContent`), 'Level 2 spielen'); // Spielstand übersteht Neustart
+  await js(`e('datenschutz').click()`); // Hinweis mit nur einem Knopf, danach zurück ins Menü
+  assert.deepEqual(await js(`return [e('fTitel').textContent,e('f1').textContent,e('f2').hidden,e('f3').hidden]`), ['Datenschutz', 'Zurück', true, true]);
+  await js(`e('f1').click()`); assert.equal(await js(`return e('start').hidden`), false);
   assert.equal(await js(`return zurueckTaste()`), false);
   await js(`e('zuLevel').click();return 1`); assert.equal(await js(`return document.querySelectorAll('#raster button:not(:disabled)').length`), 2);
   // Rechenzeit je Bild im vollen Level

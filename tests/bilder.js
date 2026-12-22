@@ -2,7 +2,7 @@
 const fs = require('fs'), path = require('path'), ziel = path.join(__dirname, '../store');
 require('./browser.js')(async ({ cdp, js, datei, T, fehler }) => {
   const foto = async n => fs.writeFileSync(path.join(ziel, n), Buffer.from((await cdp('Page.captureScreenshot')).result.data, 'base64'));
-  await cdp('Emulation.setDeviceMetricsOverride', { width: 432, height: 864, deviceScaleFactor: 2.5, mobile: true });
+  await cdp('Emulation.setDeviceMetricsOverride', { width: 432, height: 768, deviceScaleFactor: 2.5, mobile: true });
   await cdp('Page.navigate', { url: datei }); await T(1000); await foto('telefon/1-start.png');
   let i = 2;
   for (const [nr, sek, warte] of [[10, 14, ''], [22, 22, ''], [16, 16, ''], [35, 15.5, 'regen']]) {

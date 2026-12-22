@@ -7,8 +7,8 @@ android {
         applicationId = "io.github.phillhf.sporenflut"
         minSdk = 26
         targetSdk = 37
-        versionCode = 3
-        versionName = "0.2.0"
+        versionCode = 4
+        versionName = "0.2.1"
     }
     signingConfigs {
         val ordner = rootDir.resolve("../sporenflut-keys")

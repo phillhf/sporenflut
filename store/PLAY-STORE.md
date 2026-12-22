@@ -35,6 +35,9 @@ SHA-256 des Schlüssels: `AA:5F:D9:A4:1F:12:1D:0F:62:5B:BA:FB:B2:94:9C:D7:FC:AC:
 | Einstufung (IARC) | Kategorie Spiel; Gewalt, Sexualität, Sprache, Drogen, Glücksspiel, Käufe, Austausch zwischen Nutzern, Standort: jeweils Nein |
 | Nachrichten, Gesundheit, Finanzen, Behörde | Nein |
 
+Der Hinweis zum Datenschutz muss auch in der App stehen: seit 0.2.1 im Startmenü unter „Datenschutz“.
+Der IARC-Fragebogen setzt die Zustimmung zu den IARC-Nutzungsbedingungen voraus. Beim Store-Eintrag fragt Google, ob Grafiken mit KI erstellt wurden.
+
 Zur Frage nach Gewalt: Pilzkolonien erobern sich gegenseitig mit Punkten. Es gibt keine Figuren, Waffen oder Verletzungen.
 
 ## 4. Store-Eintrag
@@ -43,7 +46,7 @@ Zur Frage nach Gewalt: Pilzkolonien erobern sich gegenseitig mit Punkten. Es gib
 | Name, Kurz- und Langbeschreibung | `texte/title.txt`, `short_description.txt`, `full_description.txt` |
 | App-Symbol | `icon-512.png` |
 | Vorstellungsgrafik | `feature-1024x500.png` |
-| Smartphone-Screenshots | `telefon/` (1080 × 2160) |
+| Smartphone-Screenshots | `telefon/` (1080 × 1920, Google verlangt 9:16) |
 | Neuigkeiten | `whatsnew/whatsnew-de-DE` |
 
 Kategorie: **Strategie**. Die Kontakt-E-Mail ist Pflicht und öffentlich sichtbar, am besten eine eigene Adresse nur dafür.

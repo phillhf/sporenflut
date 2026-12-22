@@ -226,6 +226,7 @@
   function menue() { spiel = null; laeuft = false; teile = []; wahl.clear(); zeiger = null; neueDemo(); $('weiter').textContent = 'Level ' + stand.frei + ' spielen'; $('ton').textContent = stand.ton ? 'Ton ist an' : 'Ton ist aus'; zeige('start'); }
   function fenster(titel, text, k) {
     $('fTitel').textContent = titel; $('fText').textContent = text; $('fText').hidden = !text;
+    $('f2').hidden = k.length < 2; $('f3').hidden = k.length < 3;
     k.forEach(([t, f], i) => { $('f' + (i + 1)).textContent = t; $('f' + (i + 1)).onclick = f; }); zeige('fenster');
   }
   function pause() {
@@ -296,6 +297,7 @@
   document.querySelectorAll('#menge button').forEach(b => { b.onclick = () => { stand.menge = +b.dataset.m; sichern(); mengeZeigen(); }; });
   $('pauseKnopf').onclick = pause; $('weiter').onclick = () => start(stand.frei); $('zuLevel').onclick = levelwahl; $('zuAusbau').onclick = ausbau;
   $('ton').onclick = () => { stand.ton = !stand.ton; sichern(); $('ton').textContent = stand.ton ? 'Ton ist an' : 'Ton ist aus'; klang([523]); };
+  $('datenschutz').onclick = () => fenster('Datenschutz', 'Sporenflut erhebt, überträgt und teilt keine Daten. Level, Tau, Ausbau und Einstellungen liegen nur auf deinem Gerät. Ist die Android-Sicherung eingeschaltet, kann Android den Spielstand in deinem eigenen Google-Konto sichern. Vollständige Erklärung: github.com/phillhf/sporenflut', [['Zurück', menue]]);
   document.querySelectorAll('.zurueck').forEach(b => { b.onclick = menue; });
   // Zurück-Taste von Android: true = hier erledigt, false = App verlassen
   window.zurueckTaste = () => {
