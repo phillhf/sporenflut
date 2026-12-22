@@ -7,13 +7,15 @@ Ohne Werbung, ohne Internet, ohne Berechtigungen.
 APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Ab Android 8.
 
 ## Spielweise
-- Feldzug: Auf der Weltkarte ein Nachbarfeld angreifen. Bei Sieg bekommt es die eigene Farbe, bei Niederlage die des Gegners. Zuletzt fällt die Hauptstadt.
-- Endlos: Insel für Insel wird es etwas schwerer.
+- 100 Feldzüge mit je eigener Weltkarte: ein Nachbarfeld angreifen. Bei Sieg bekommt es die eigene Farbe, bei Niederlage die des Gegners. Zuletzt fällt die Hauptstadt, dann öffnet sich der nächste Feldzug.
+- Endlos: Insel für Insel etwas schwerer, mit wechselnder Form, Landschaft und Aufgabe.
+- Aufgaben: alles erobern, Hauptquartier einnehmen, Hauptquartier halten, Konvoi ans Ziel bringen, Boss besiegen.
+- Minen treffen jeden und werden nach einer Weile wieder scharf.
 - Werkstatt: Orden aus jeder Schlacht verbessern Startarmee, Ausbildung, Verteidigung, Marschtempo, Fallschirmjäger, Bomben und Funkgerät.
 - Neue Gebäude und Fähigkeiten kommen nach und nach dazu. Nach Niederlagen lässt der Gegner nach.
 - Vom eigenen Gebiet in ein Nachbargebiet wischen: Truppen greifen an oder verstärken.
 - Über mehrere eigene Gebäude wischen: Sie schicken gemeinsam.
-- Gebäude: Stadt, Kaserne (mehr Nachschub), Burg (hält viel aus), Reiterhof (schnelle Reiter), Panzerwerk (langsame, starke Panzer).
+- Gebäude: Stadt, Kaserne (mehr Nachschub), Burg (hält viel aus), Reiterhof (schnelle Reiter), Panzerwerk (langsame, starke Panzer), Geschützturm (schießt auf Feinde in der Nähe).
 - Wilde Gebiete: Aufzieh-Dinos plündern Nachbarn. Wer sie besiegt, bekommt Truppen und Befehlspunkte.
 - Eingreifen: Bomben auf fremde, Fallschirmjäger in eigene Gebiete. Wer zurückliegt, bekommt Befehlspunkte schneller.
 
@@ -25,9 +27,9 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 - `app/src/main/java/…/MainActivity.java` – Android-Hülle
 
 ## Testen
-    node --test tests/regeln.test.js
+    node --test tests/regeln.test.js tests/ziele.test.js
     node tests/balance.js      (Schwierigkeit)
-    node tests/ablauf.js       (Oberfläche in unsichtbarem Edge/Chrome)
+    node tests/ablauf.js, ablauf-ziele.js, ablauf-groessen.js      (Oberfläche in unsichtbarem Edge/Chrome)
 
 ## Bauen
     pwsh werkzeuge/bauen.ps1      (Tests, APK und AAB nach ausgabe/)

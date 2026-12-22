@@ -53,8 +53,8 @@
       form(g, c.h, oval(-8, -61, 11, 4, -0.2)); form(g, c.d, kasten(-14, -76, 18, 8, 4), 2.5);
       form(g, '#fff', stern(0, -53, 8));
     } },
-    dino: { b: 180, h: 150, y: 134, malen(g, c, s) {
-      const f = '#5db04a', d = '#2e6b2a', h = '#bfe58a';
+    dino: { b: 180, h: 150, y: 134, malen(g, c, s, eigen) {
+      const f = eigen ? c.f : '#5db04a', d = eigen ? c.d : '#2e6b2a', h = eigen ? c.h : '#bfe58a';
       form(g, '#0003', oval(0, 0, 44, 9));
       glied(g, d, 15, -8, -38, -12 - s * 13, -18, -4 - s * 13, -4);
       form(g, f, g => { g.moveTo(-76, -34 + s * 6); g.quadraticCurveTo(-44, -36, -30, -62); g.quadraticCurveTo(-10, -84, 12, -84); g.lineTo(20, -36); g.quadraticCurveTo(-8, -18, -34, -32); g.quadraticCurveTo(-54, -24, -76, -34 + s * 6); }, 3.5);
@@ -67,6 +67,21 @@
       form(g, '#fff', eck(34, -95, 38, -88, 42, -95, 46, -88, 50, -95, 54, -89, 57, -95));
       form(g, '#fff', oval(27, -109, 6.5), 2.5); form(g, RAND, oval(29, -108, 2.8));
       form(g, '#d8dbe0', oval(-44, -78, 8, 6, s), 2.5); form(g, '#d8dbe0', oval(-34, -86, 8, 6, s), 2.5); glied(g, '#a9adb6', 4, -38, -80, -28, -66); // Aufziehschlüssel
+    } },
+    rex: { b: 290, h: 240, y: 218, malen(g, c, s) { g.scale(1.6, 1.6); FIGUREN.dino.malen(g, c, s, true); form(g, '#ffd23f', eck(6, -118, 2, -136, 13, -127, 20, -140, 28, -127, 39, -134, 36, -117), 2.5); } },
+    robo: { b: 230, h: 260, y: 244, malen(g, c, s) {
+      const b = '#b9bcc4', d = '#7d818d'; form(g, '#0003', oval(0, 0, 66, 13));
+      for (const [x, v] of [[-26, 1], [26, -1]]) { const h = Math.max(0, s * v) * 12; form(g, d, kasten(x - 11, -72, 22, 52 - h, 5), 3.5); form(g, c.d, kasten(x - 22, -26 - h, 42, 26, 7), 3.5); }
+      for (const [x, v] of [[-68, -1], [68, 1]]) { const y = -128 + s * v * 9; glied(g, d, 15, x * 0.8, -150, x * 1.12, y, x * 1.1, y + 30); form(g, c.f, oval(x * 1.1, y + 40, 18), 3.5); form(g, c.h, oval(x * 1.1 - 5, y + 34, 5)); }
+      form(g, c.f, kasten(-54, -172, 108, 106, 14), 4); form(g, c.h, kasten(-44, -162, 12, 84, 6)); form(g, b, kasten(-26, -148, 54, 46, 7), 3.5);
+      form(g, '#1b1a22', oval(1, -125, 16)); glied(g, '#ffd23f', 4, 1, -125, 1 + Math.cos(s * 2 - 1.5) * 11, -125 + Math.sin(s * 2 - 1.5) * 11); for (const x of [-20, 1, 22]) form(g, '#ffd23f', oval(x, -86, 6), 2.5);
+      form(g, d, kasten(-16, -184, 32, 14, 3), 3); form(g, b, kasten(-42, -234, 84, 54, 11), 4); form(g, '#1b1a22', kasten(-34, -222, 68, 21, 9)); for (const x of [-17, 17]) { form(g, '#ff5a36', oval(x, -211, 8)); form(g, '#ffd9a0', oval(x - 2, -213, 3)); }
+      for (let i = -2; i < 3; i++) form(g, '#fff', kasten(i * 12 - 5, -194, 10, 9, 1), 2); for (const x of [-46, 46]) form(g, c.d, kasten(x - 6, -218, 12, 22, 4), 3);
+    } },
+    laster: { b: 150, h: 104, y: 88, malen(g, c, s) {
+      form(g, '#0003', oval(0, 0, 58, 9)); form(g, '#4a4d58', kasten(-54, -22, 108, 11, 3), 3); form(g, '#d9b36a', kasten(-52, -66, 68, 46, 5), 3.5); form(g, '#b98d45', kasten(-52, -36, 68, 6)); form(g, '#fff', stern(-18, -48, 12), 2);
+      form(g, c.f, g => { g.moveTo(18, -20); g.lineTo(18, -60); g.lineTo(38, -60); g.lineTo(50, -40); g.lineTo(56, -38); g.lineTo(56, -20); g.closePath(); }, 3.5); form(g, '#bfe6ff', eck(26, -54, 35, -54, 44, -40, 26, -40), 2.5);
+      for (const x of [-34, -8, 38]) { form(g, '#33343d', oval(x, -12, 12), 3); form(g, '#d8dbe0', oval(x, -12, 5)); form(g, '#33343d', oval(x + Math.cos(s * 3) * 3, -12 + Math.sin(s * 3) * 3, 1.6)); }
     } },
     springer: { b: 110, h: 150, y: 134, malen(g, c, s) {
       for (const x of [-38, -13, 13, 38]) { g.beginPath(); g.moveTo(x, -92); g.lineTo(0, -42); g.strokeStyle = '#ffffffb0'; g.lineWidth = 2; g.stroke(); }
@@ -120,6 +135,11 @@
       form(g, '#43545f', kasten(-10, -24, 48, 32, 2), 3); for (let i = 1; i < 4; i++) form(g, '#6d808c', kasten(-8, -25 + i * 8, 44, 3));
       form(g, '#ffd23f', g => { for (let i = 0; i < 16; i++) { const w = i / 16 * 6.283, r = i % 4 < 2 ? 15 : 10; g.lineTo(-32 + Math.cos(w) * r, -12 + Math.sin(w) * r); } g.closePath(); }, 2.5); form(g, STEIN, oval(-32, -12, 5), 2);
     },
+    turm(g, c) {
+      form(g, STEIN2, eck(-38, 10, -26, -34, 26, -34, 38, 10), 3); form(g, STEIN, eck(-30, 7, -20, -31, 2, -31, -2, 7)); for (const y of [-20, -5]) glied(g, '#a8925f', 2, -24, y, 24, y);
+      form(g, c.d, kasten(-34, -44, 68, 14, 4), 3); glied(g, '#4a4d58', 13, 8, -62, 54, -80); form(g, '#33343d', oval(56, -81, 9), 3);
+      form(g, c.f, g => { g.moveTo(-28, -44); g.bezierCurveTo(-28, -86, 28, -86, 28, -44); g.closePath(); }, 3.5); form(g, c.h, oval(-9, -65, 10, 4, -0.5)); form(g, '#fff', stern(2, -57, 9), 2);
+    },
     wild(g) {
       form(g, '#6a5a4c', g => { g.moveTo(-58, 10); g.lineTo(-28, -52); g.lineTo(-12, -60); g.lineTo(-4, -52); g.lineTo(8, -60); g.lineTo(20, -50); g.lineTo(58, 10); g.closePath(); }, 3.5);
       form(g, '#8a7766', eck(-50, 6, -26, -48, -14, -54, -24, 6)); form(g, '#ff7a2b', g => { g.moveTo(-22, -54); g.lineTo(20, -52); g.lineTo(14, -30); g.lineTo(6, -40); g.lineTo(0, -18); g.lineTo(-8, -40); g.lineTo(-15, -34); g.closePath(); }, 2.5);
@@ -127,18 +147,56 @@
       glied(g, '#f3ecd8', 5, 34, 12, 54, 6); for (const [x, y] of [[33, 9], [33, 15], [55, 3], [56, 9]]) form(g, '#f3ecd8', oval(x, y, 3.5));
     }
   };
+  function mine(g, scharf, an) { // liegt am Boden; ausgelöst bleibt nur ein Loch
+    if (!scharf) { form(g, '#0005', oval(0, 0, 20, 12)); form(g, '#0004', oval(0, 2, 12, 7)); return; }
+    form(g, '#0003', oval(2, 6, 25, 12)); for (let i = 0; i < 6; i++) { const w = i * Math.PI / 3 + 0.3; glied(g, '#6b6f7b', 4, Math.cos(w) * 14, Math.sin(w) * 10, Math.cos(w) * 23, Math.sin(w) * 17); }
+    form(g, '#4a4d58', oval(0, 0, 18, 14), 3); form(g, '#7d818d', oval(-5, -5, 6, 3, -0.4)); form(g, an ? '#ff5a36' : '#7a2015', oval(1, -2, 5.5), 2);
+  }
+  // Zeichen für die Missionsziele, etwa 36 Einheiten groß, Mitte = 0/0
+  const ZEICHEN = {
+    alles: g => form(g, RAND, stern(0, 0, 14)),
+    haupt: g => { form(g, RAND, kasten(-11, -15, 4, 30, 1)); form(g, RAND, eck(-7, -15, 14, -8, -7, 0)); },
+    halten: g => form(g, RAND, g => { g.moveTo(0, -15); g.lineTo(13, -10); g.quadraticCurveTo(14, 8, 0, 16); g.quadraticCurveTo(-14, 8, -13, -10); g.closePath(); }),
+    konvoi: g => { form(g, RAND, kasten(-15, -9, 18, 15, 2)); form(g, RAND, eck(5, 6, 5, -5, 11, -5, 15, 1, 15, 6)); for (const x of [-8, 9]) { form(g, '#ffd23f', oval(x, 8, 6)); form(g, RAND, oval(x, 8, 4.4)); } },
+    boss: g => { form(g, RAND, oval(0, -3, 13, 12)); form(g, RAND, kasten(-8, 4, 16, 11, 3)); for (const x of [-5, 5]) form(g, '#ffd23f', oval(x, -2, 3.8)); for (const x of [-3, 2]) form(g, '#ffd23f', kasten(x, 9, 1.8, 6)); }
+  };
+  // Landschaften: Boden, Wildnis, Meer, drei Uferfarben, Kante, Bewuchs
+  const LAENDER = {
+    wiese: { boden: '#c4bd8b', wild: '#7fa650', meer: '#1d7391', ufer: ['#2585a2', '#3fa0b6', '#8ed0d3'], kante: '#8d6a3e', baum: 'tanne' },
+    wueste: { boden: '#e6c27a', wild: '#c9964a', meer: '#1f8a86', ufer: ['#2b9d95', '#53b5a6', '#b3dfc4'], kante: '#a8662f', baum: 'kaktus' },
+    schnee: { boden: '#e3ebf0', wild: '#a9c6cf', meer: '#274f77', ufer: ['#34658f', '#5f93b8', '#c4e2ee'], kante: '#7d93a6', baum: 'schneetanne' },
+    tropen: { boden: '#efdca0', wild: '#58b368', meer: '#0c8fb0', ufer: ['#17a4bf', '#3fc4cc', '#a6ecdc'], kante: '#c08c4a', baum: 'palme' },
+    herbst: { boden: '#cfae78', wild: '#a3783a', meer: '#36606b', ufer: ['#437480', '#64929a', '#acc9c4'], kante: '#6b4a2c', baum: 'laub' },
+    vulkan: { boden: '#8f8580', wild: '#6b4a45', meer: '#3a1c22', ufer: ['#6b2a1c', '#c9541d', '#ffb347'], kante: '#3b2b2b', baum: 'kahl' },
+    zucker: { boden: '#f3cfd6', wild: '#a9d9b0', meer: '#6d5aa8', ufer: ['#8069ba', '#a58bd3', '#e4d2f5'], kante: '#8a5138', baum: 'lutscher' },
+    mond: { boden: '#a9abbd', wild: '#7c8f9c', meer: '#1a1c38', ufer: ['#24274a', '#363a66', '#646a9c'], kante: '#4d4f66', baum: 'kristall' }
+  };
+  let landschaft = LAENDER.wiese;
+  function land(name) { landschaft = LAENDER[name] || LAENDER.wiese; F[0].land = landschaft.boden; root.Bilder.MEER = landschaft.meer; root.Bilder.WILD = landschaft.wild; }
+  const GEWAECHS = {
+    kaktus(g, x, y, r) { const f = '#4f9a57'; glied(g, f, r * 0.26, x, y, x, y - r * 1.15); glied(g, f, r * 0.17, x, y - r * 0.4, x - r * 0.38, y - r * 0.45, x - r * 0.38, y - r * 0.8); glied(g, f, r * 0.17, x, y - r * 0.55, x + r * 0.36, y - r * 0.6, x + r * 0.36, y - r * 0.95); form(g, '#ff7aa2', oval(x, y - r * 1.27, r * 0.12), 1.5); },
+    palme(g, x, y, r) { glied(g, '#a8713a', r * 0.17, x, y, x + r * 0.12, y - r * 0.6, x + r * 0.3, y - r); for (const [a, b] of [[-0.62, 0.12], [-0.42, -0.32], [0.12, -0.45], [0.62, -0.2], [0.6, 0.22]]) form(g, a < 0 ? '#2f8f4a' : '#46ad58', g => { const X = x + r * 0.3, Y = y - r; g.moveTo(X, Y); g.quadraticCurveTo(X + a * r * 0.5, Y + b * r - r * 0.28, X + a * r, Y + b * r); g.quadraticCurveTo(X + a * r * 0.5, Y + b * r * 0.5, X, Y); }, 2); },
+    laub(g, x, y, r) { form(g, '#7a4c28', kasten(x - r * 0.1, y - r * 0.55, r * 0.2, r * 0.57, 1), 2); const f = ['#d9772b', '#c44a28', '#e0a52e'][Math.floor(x) % 3]; form(g, f, oval(x, y - r * 0.88, r * 0.46, r * 0.5), 2.2); form(g, '#ffffff40', oval(x - r * 0.14, y - r * 1.02, r * 0.17, r * 0.13)); },
+    kahl(g, x, y, r) { const f = '#3a2a28'; glied(g, f, r * 0.14, x, y, x, y - r * 0.95); glied(g, f, r * 0.1, x, y - r * 0.45, x - r * 0.35, y - r * 0.85); glied(g, f, r * 0.1, x, y - r * 0.6, x + r * 0.32, y - r); form(g, '#ff8a3c', oval(x + r * 0.05, y, r * 0.16, r * 0.07)); },
+    lutscher(g, x, y, r) { const f = ['#ff5a7d', '#4fb7e8', '#ffb52e'][Math.floor(x) % 3]; glied(g, '#fff', r * 0.11, x, y, x, y - r * 0.8); form(g, f, oval(x, y - r, r * 0.4), 2.2); g.beginPath(); for (let i = 0; i < 26; i++) g.lineTo(x + Math.cos(i * 0.5) * r * 0.0125 * i, y - r + Math.sin(i * 0.5) * r * 0.0125 * i); g.strokeStyle = '#fff'; g.lineWidth = r * 0.09; g.stroke(); },
+    kristall(g, x, y, r) { form(g, '#7fd6e8', eck(x - r * 0.2, y, x - r * 0.26, y - r * 0.6, x, y - r, x + r * 0.2, y - r * 0.55, x + r * 0.15, y), 2.2); form(g, '#c9f3fa', eck(x - r * 0.12, y - r * 0.1, x - r * 0.16, y - r * 0.56, x - r * 0.02, y - r * 0.8, x - r * 0.02, y - r * 0.1)); form(g, '#a48be0', eck(x + r * 0.12, y, x + r * 0.14, y - r * 0.32, x + r * 0.3, y - r * 0.5, x + r * 0.4, y - r * 0.24, x + r * 0.34, y), 2); }
+  };
   function baum(g, x, y, gr, wild) {
+    const b = GEWAECHS[landschaft.baum], eis = landschaft.baum === 'schneetanne'; if (b) { form(g, '#0002', oval(x, y, gr * 0.5, gr * 0.18)); return b(g, x, y, gr); }
     const f = wild ? ['#2f7a3a', '#1f5a2d'] : ['#4e9a4a', '#377a3b'];
     form(g, '#0002', oval(x, y, gr * 0.6, gr * 0.22)); form(g, '#8a5a2e', kasten(x - gr * 0.1, y - gr * 0.4, gr * 0.2, gr * 0.42, 1), 2);
-    for (let i = 0; i < 3; i++) { const b = gr * (0.56 - i * 0.12), o = y - gr * (0.3 + i * 0.36); form(g, i % 2 ? f[0] : f[1], eck(x - b, o, x, o - gr * 0.58, x + b, o), 2.2); }
+    for (let i = 0; i < 3; i++) { const b = gr * (0.56 - i * 0.12), o = y - gr * (0.3 + i * 0.36); form(g, i % 2 ? f[0] : f[1], eck(x - b, o, x, o - gr * 0.58, x + b, o), 2.2); if (eis) form(g, '#fff', eck(x - b * 0.5, o - gr * 0.29, x, o - gr * 0.58, x + b * 0.5, o - gr * 0.29, x + b * 0.1, o - gr * 0.2)); }
   }
   function pfad(punkte, zu) { const p = new Path2D(); punkte.forEach((q, i) => p[i ? 'lineTo' : 'moveTo'](q.x, q.y)); if (zu) p.closePath(); return p; }
-  const MEER = '#1d7391';
-  function untergrund(g, pfade, kueste, rnd, k, anzahl) { // Meer, flaches Wasser und die dicke Kante der Pappinsel
-    g.fillStyle = MEER; g.fillRect(-1000, -1000, 4000, 5000); g.lineJoin = g.lineCap = 'round';
-    for (let i = 0; i < anzahl; i++) { const x = rnd() * 1400 - 200, y = rnd() * (anzahl > 200 ? 2500 : 2100) - 300 * (anzahl < 200), r = 14 + rnd() * 16; g.strokeStyle = '#ffffff1f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x - r / 2, y - 9, x, y); g.quadraticCurveTo(x + r / 2, y - 9, x + r, y); g.stroke(); }
-    for (const [b, f] of [[104, '#2585a2'], [62, '#3fa0b6'], [26, '#8ed0d3']]) { g.strokeStyle = f; g.lineWidth = b * k; kueste.forEach(p => g.stroke(p)); }
-    for (let t = 20 * k; t > 0; t -= 2) { g.save(); g.translate(0, t); g.fillStyle = g.strokeStyle = t > 16 * k ? '#0e4557' : '#8d6a3e'; g.lineWidth = 5; pfade.forEach(p => { g.fill(p); g.stroke(p); }); g.restore(); }
+  function bruecke(g, k, br) { // Holzbrücke zwischen getrennten Inseln
+    const zug = () => { g.beginPath(); g.moveTo(k.ax, k.ay); g.quadraticCurveTo(k.cx, k.cy, k.bx, k.by); g.stroke(); }; g.lineCap = 'butt';
+    for (const [b, f, d] of [[br + 10, RAND, []], [br, '#c98a4b', []], [br, '#8f5c2c', [3, 11]]]) { g.lineWidth = b; g.strokeStyle = f; g.setLineDash(d); zug(); } g.setLineDash([]); g.lineCap = 'round';
   }
-  root.Bilder = { pfad, MEER, untergrund, F, farbe, FIGUREN, HAEUSER, baum, stern, form, oval };
+  function untergrund(g, pfade, kueste, rnd, k, anzahl) { // Meer, flaches Wasser und die dicke Kante der Pappinsel
+    g.fillStyle = landschaft.meer; g.fillRect(-1000, -1000, 4000, 5000); g.lineJoin = g.lineCap = 'round';
+    for (let i = 0; i < anzahl; i++) { const x = rnd() * 1400 - 200, y = rnd() * (anzahl > 200 ? 2500 : 2100) - 300 * (anzahl < 200), r = 14 + rnd() * 16; g.strokeStyle = '#ffffff1f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x - r / 2, y - 9, x, y); g.quadraticCurveTo(x + r / 2, y - 9, x + r, y); g.stroke(); }
+    for (const [b, f] of [[104, landschaft.ufer[0]], [62, landschaft.ufer[1]], [26, landschaft.ufer[2]]]) { g.strokeStyle = f; g.lineWidth = b * k; kueste.forEach(p => g.stroke(p)); }
+    for (let t = 20 * k; t > 0; t -= 2) { g.save(); g.translate(0, t); g.fillStyle = g.strokeStyle = t > 16 * k ? '#0007' : landschaft.kante; g.lineWidth = 5; pfade.forEach(p => { g.fill(p); g.stroke(p); }); g.restore(); }
+  }
+  root.Bilder = { LAENDER, land, bruecke, WILD: '#7fa650', mine, ZEICHEN, fahne, pfad, MEER: '#1d7391', untergrund, F, farbe, FIGUREN, HAEUSER, baum, stern, form, oval };
 })(this);

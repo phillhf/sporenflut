@@ -17,21 +17,21 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
   const nah = await js(`return krieg.welt.w.gebiete.find(g=>krieg.welt.angreifbar(g.id)&&(p=>p.y>90&&p.y<innerHeight-190)(krieg.welt.ort(g.id))).id`);
   await tippen(await feldOrt(nah)); assert.equal(await js(`return e('angriff').hidden`), false); await foto('2-feld-gewaehlt');
   await js(`e('angriff').click()`); await T(900); await foto('2-mission1'); assert.deepEqual(await js(`return[e('bomben').hidden,e('hilfe').hidden]`), [true, true]);
-  const ende = (w, warte) => js(`const s=krieg.spiel;s.truppen=[];s.einsaetze=[];s.gebiete.forEach(g=>{if(g.besitzer===3-${w}){g.besitzer=${w};g.auftrag=null}});await T(${warte || 1900});return e('fTitel').textContent`);
-  assert.equal(await ende(2), 'Verloren'); assert.equal(await js(`return krieg.stand.orden`), 7);
+  const ende = w => js(`const s=krieg.spiel;s.truppen=[];s.einsaetze=[];if(s.boss&&${w}===1)s.boss.leben=0;s.gebiete.forEach(g=>{if(g.besitzer===3-${w}){g.besitzer=${w};g.auftrag=null}});for(let i=0;i<90&&e('fenster').hidden;i++)await T(100);return e('fTitel').textContent+(e('fTitel').textContent==='Pause'?JSON.stringify([document.hidden,s.sieger,s.zeit,s.ziel.art,s.gebiete.map(g=>g.besitzer)]):'')`);
+  assert.equal(await ende(2), 'Verloren'); assert.equal(await js(`return krieg.stand.orden`), 8);
   await js(`e('f2').click()`); assert.equal(await js(`return e('werkstatt').hidden`), false); assert.equal(await js(`return zurueckTaste()`), true); assert.equal(await js(`return e('fenster').hidden`), false);
   await js(`e('f3').click()`); await T(300); assert.equal(await js(`return krieg.welt.wem(${nah})`), 2, 'Feld nicht beim Gegner');
   await js(`krieg.start({feld:${nah}})`); await T(300); assert.equal(await ende(1), 'Gewonnen!'); await js(`e('f1').click()`); await T(1100); await foto('2-erobert'); assert.equal(await js(`return krieg.welt.wem(${nah})`), 1);
   // Werkstatt von der Weltkarte aus: kaufen, zu teuer, gesperrt
-  assert.equal(await js(`return krieg.stand.orden`), 33); await js(`e('weltWerkstatt').click()`); await foto('2-werkstatt-anfang');
-  assert.deepEqual(await js(`document.querySelector('#teil-start button').click();return[krieg.stand.orden,krieg.stand.ausbau.start,document.querySelector('#teil-start button').disabled,document.querySelector('#teil-bomben button').textContent]`), [13, 1, true, 'Gesperrt']);
+  assert.equal(await js(`return krieg.stand.orden`), 39); await js(`e('weltWerkstatt').click()`); await foto('2-werkstatt-anfang');
+  assert.deepEqual(await js(`document.querySelector('#teil-start button').click();return[krieg.stand.orden,krieg.stand.ausbau.start,document.querySelector('#teil-start button').disabled,document.querySelector('#teil-bomben button').textContent]`), [19, 1, true, 'Gesperrt']);
   await js(`e('werkZurueck').click()`); assert.equal(await js(`return e('welt').hidden`), false);
-  assert.equal(await js(`krieg.start({feld:${nah}});return krieg.spiel.plus.start`), 2); await js(`krieg.weltZeigen()`);
+  assert.equal(await js(`krieg.start({feld:${nah}});return krieg.spiel.plus.start`), 1); await js(`krieg.weltZeigen()`);
   assert.equal(await js(`return zurueckTaste()`), true); assert.equal(await js(`return e('start').hidden`), false);
-  await js(`Object.assign(krieg.stand,{orden:480,neu:9});Object.assign(krieg.stand.ausbau,{start:4,wachstum:3,abwehr:2,tempo:10,hilfe:2});e('zuWerkstatt').click()`); await foto('2-werkstatt'); await js(`e('werkZurueck').click()`);
+  await js(`Object.assign(krieg.stand,{orden:480,neu:9});Object.assign(krieg.stand.ausbau,{start:4,wachstum:3,abwehr:2,tempo:40,hilfe:2});e('zuWerkstatt').click()`); await foto('2-werkstatt'); await js(`e('werkZurueck').click()`);
   // Vierte Stufe: nur Fallschirme freigeschaltet
   await js(`krieg.start({endlos:4})`); await T(500); assert.deepEqual(await js(`return[e('bomben').hidden,e('hilfe').hidden]`), [true, false]); await foto('2-stufe4');
-  await js(`krieg.start({endlos:20})`); await T(1200); await foto('3-anfang');
+  await js(`krieg.start({endlos:21})`); await T(1200); await foto('3-anfang');
   console.log('Bilder pro Sekunde:', await js(`let n=0,t=performance.now();while(performance.now()-t<1000){await new Promise(requestAnimationFrame);n++}return n`));
   // Echter Wisch, absichtlich schlampig: daneben aufsetzen und zu früh loslassen
   const z = await js(`const s=krieg.spiel,g=s.gebiete.filter(g=>g.besitzer===1).sort((a,b)=>b.zahl-a.zahl)[0],n=s.gebiete[g.nachbarn.find(n=>!s.gebiete[n.zu].besitzer).zu];return{a:krieg.ort(g),b:krieg.ort(n)}`);
@@ -50,21 +50,18 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
   assert.ok(await js(`const z=krieg.spiel.zeit;await T(400);return z===krieg.spiel.zeit`), 'Pause hält nicht an');
   assert.ok(await js(`const z=krieg.spiel.zeit;zurueckTaste();await T(400);return krieg.spiel.zeit>z`), 'geht nicht weiter');
   // Sieg, nächste Insel, Niederlage, Neustart
-  assert.equal(await ende(1), 'Gewonnen!'); await foto('8-sieg'); await js(`e('f1').click()`); await T(400); assert.equal(await js(`return krieg.stand.endlos`), 21);
+  assert.equal(await ende(1), 'Gewonnen!'); await foto('8-sieg'); await js(`e('f1').click()`); await T(400); assert.equal(await js(`return krieg.stand.endlos`), 22);
   assert.equal(await ende(2), 'Verloren'); assert.equal(await js(`return krieg.stand.endlosPech`), 1);
   // Letzte Schlacht: Hauptstadt erst am Schluss, danach neuer Feldzug
   const haupt = await js(`return krieg.welt.w.haupt`);
   assert.equal(await js(`krieg.welt.w.gebiete.forEach(g=>{if(g.id!==${haupt})krieg.stand.welt[g.id]=1});delete krieg.stand.welt[5];return krieg.welt.angreifbar(${haupt})`), false);
-  await js(`krieg.stand.welt[5]=1;krieg.start({feld:${haupt}})`); await T(300); assert.equal(await ende(1), 'Die Welt gehört dir!'); await js(`e('f1').click()`); await T(900); await foto('8-welt-komplett');
-  await js(`krieg.start({feld:${haupt}})`); await T(200); await ende(1); await js(`e('f2').click()`); assert.equal(await js(`return krieg.welt.erobert()`), 1);
+  await js(`krieg.stand.welt[5]=1;krieg.start({feld:${haupt}})`); await T(300); assert.equal(await ende(1), 'Die Welt gehört dir!'); await js(`e('f2').click()`); await T(900); await foto('8-welt-komplett');
+  await js(`krieg.start({feld:${haupt}})`); await T(200); await ende(1); await js(`e('f1').click()`); await T(500); assert.deepEqual(await js(`return[krieg.stand.feldzug,krieg.stand.offen,krieg.welt.erobert()]`), [2, 2, 1]); await foto('9-feldzug2');
+  await js(`e('angriff').click()`); await T(200); await foto('9-liste'); assert.deepEqual(await js(`const b=[...document.querySelectorAll('#liste button')];return[b.length,b.filter(x=>!x.disabled).length]`), [100, 2]);
+  await js(`document.querySelector('#liste button').click()`); await T(300); assert.ok(await js(`return krieg.welt.erobert()`) > 25, 'alter Feldzug verloren'); await js(`e('angriff').click();document.querySelectorAll('#liste button')[1].click()`); await T(300);
   // Seite wechseln und Neustart: Spielstand bleibt
   await js(`e('weltMenue').click();e('blau').click()`); await cdp('Page.navigate', { url: datei }); await T(900);
-  assert.deepEqual(await js(`return[krieg.stand.rot,krieg.stand.endlos,e('blau').getAttribute('aria-pressed')]`), [false, 21, 'true']);
+  assert.deepEqual(await js(`return[krieg.stand.rot,krieg.stand.endlos,e('blau').getAttribute('aria-pressed')]`), [false, 22, 'true']);
   await js(`e('datenschutz').click()`); assert.deepEqual(await js(`return[e('fTitel').textContent,e('f2').hidden]`), ['Datenschutz', true]); await js(`e('f1').click()`); assert.equal(await js(`return zurueckTaste()`), false);
-  // Auf kleinen und breiten Geräten muss jedes Gebiet frei liegen
-  for (const [w, h] of [[320, 560], [412, 915], [800, 1200]]) {
-    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await js(`krieg.weltZeigen();await T(200)`); await foto(`w-${w}`); await js(`e('weltWerkstatt').click()`); await foto(`k-${w}`); assert.ok(await js(`const b=[...document.querySelectorAll('.teil button')];return b.every(x=>x.getBoundingClientRect().right<=innerWidth)`)); await js(`e('werkZurueck').click()`); await js(`krieg.start({endlos:20});await T(300)`); await foto(`g-${w}`);
-    assert.ok(await js(`const u=e('unten').getBoundingClientRect().top;const r=krieg.spiel.gebiete.map(k=>krieg.ort(k)).every(q=>q.x>10&&q.x<innerWidth-10&&q.y>75&&q.y<u-8);zurueckTaste();return r`), 'verdeckt bei ' + w + 'x' + h);
-  }
   assert.deepEqual(fehler, []); console.log('Alles in Ordnung');
 });

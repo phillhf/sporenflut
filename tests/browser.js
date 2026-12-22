@@ -21,5 +21,6 @@ module.exports = async arbeit => { try {
   await cdp('Emulation.setDeviceMetricsOverride', { width: 412, height: 870, deviceScaleFactor: 2, mobile: true });
   await cdp('Emulation.setTouchEmulationEnabled', { enabled: true });
   const datei = 'file:///' + path.resolve(__dirname, '../app/src/main/assets/index.html').replace(/\\/g, '/');
-  await arbeit({ cdp, js, finger, datei, T, fehler });
-} catch (e) { console.error('FEHLER', e.message); process.exitCode = 1; } finally { await zu(); p.kill(); setTimeout(() => { try { fs.rmSync(profil, { recursive: true, force: true }); } catch (e) { /* Browser hält Dateien noch */ } process.exit(); }, 800); }; };
+  // Eigene Frist, damit nie ein unsichtbarer Browser übrig bleibt
+  await Promise.race([arbeit({ cdp, js, finger, datei, T, fehler }), T(+process.env.FRIST || 100000).then(() => { throw new Error('Zeit abgelaufen'); })]);
+} catch (e) { console.error('FEHLER', e.message, (e.stack || '').split('\n').filter(z => z.includes('ablauf')).slice(0, 2).join(' ')); process.exitCode = 1; } finally { await zu(); p.kill(); setTimeout(() => { try { fs.rmSync(profil, { recursive: true, force: true }); } catch (e) { /* Browser hält Dateien noch */ } process.exit(); }, 800); }; };

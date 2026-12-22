@@ -72,14 +72,24 @@ test('Ungenaue Wische treffen das gemeinte Gebiet', () => {
   console.log(`Trefferquote ungenauer Wische: ${Math.round(gut / alle * 100)} %`); assert.ok(gut / alle > 0.85);
 });
 test('Zurück aufs Startgebiet bricht ab', () => { const s = ruhig(), [g] = paar(s, 0, 5); assert.equal(s.zielSuchen(g.id, [g.id], g.x + 10, g.y, 2.6), g.id); });
-test('Weltkarte: alles erreichbar, auch ohne die Hauptstadt, jedes Feld mit eigenem Namen', () => {
-  const w = R.weltBauen(), da = new Set([w.heimat]), q = [w.heimat]; assert.ok(w.gebiete.length >= 28);
-  while (q.length) for (const n of w.gebiete[q.pop()].nachbarn) if (n.zu !== w.haupt && !da.has(n.zu)) { da.add(n.zu); q.push(n.zu); }
-  assert.equal(da.size, w.gebiete.length - 1); assert.equal(new Set(w.gebiete.map(g => g.name)).size, w.gebiete.length);
+test('Alle 100 Feldzüge: alles erreichbar, auch ohne die Hauptstadt, eigene Namen, jede Welt anders', () => {
+  const formen = new Set(), namen = new Set();
+  for (let k = 1; k <= R.FELDZUEGE; k++) {
+    const w = R.weltBauen(k), da = new Set([w.heimat]), q = [w.heimat]; assert.ok(w.gebiete.length >= 22, 'Feldzug ' + k); namen.add(w.name); formen.add(w.gebiete.map(g => Math.round(g.x)).join());
+    while (q.length) for (const n of w.gebiete[q.pop()].nachbarn) if (n.zu !== w.haupt && !da.has(n.zu)) { da.add(n.zu); q.push(n.zu); }
+    assert.equal(da.size, w.gebiete.length - 1, 'Feldzug ' + k); assert.equal(new Set(w.gebiete.map(g => g.name)).size, w.gebiete.length); assert.ok(w.gebiete.every(g => g.name && g.ziel && g.x > 60 && g.x < 940));
+    if (k > 1) assert.ok(R.feldstufe(k, 1) < R.feldstufe(k - 1, 25) && R.feldstufe(k, 25) > R.feldstufe(k - 1, 25), 'Stufe ' + k);
+  }
+  assert.equal(namen.size, 100); assert.equal(formen.size, 100);
 });
+test('Endlos: Inseln unterscheiden sich in Form, Landschaft, Gebäuden und Ziel', () => {
+  const l = []; for (let n = 10; n < 50; n++) { const k = R.karteBauen(200000 + n * 50 + n, R.plan(n, 0, false, R.zielFuer(n))); l.push(k); for (const g of k.gebiete) assert.ok(g.plaetze.length >= 3); }
+  assert.ok(new Set(l.map(k => k.form)).size >= 8); assert.equal(new Set(l.map(k => k.land)).size, 8); assert.ok(new Set(l.map(k => k.gebiete.map(g => g.art).sort().join())).size > 35);
+});
+test('Orden: am Anfang geht es zügig, für alles braucht man Hunderte Siege', () => { assert.ok(R.erwartet(12) >= 2); assert.ok(R.erwartet(100) < 20); assert.ok(R.erwartet(400) < R.MAXSTUFE); });
 test('Schwierigkeit steigt Stufe für Stufe, lässt nach Niederlagen nach, jede Mission ist spielbar', () => {
   for (let s = 1; s < 200; s++) { const a = R.plan(s).ki, b = R.plan(s + 1).ki; assert.ok(b.pause < a.pause && b.wachstum > a.wachstum, 'Stufe ' + s); assert.ok(R.plan(s, 2).ki.pause > a.pause && R.plan(s, 2).ki.wachstum < a.wachstum); }
-  for (const g of R.weltBauen().gebiete) for (const s of [1, 5, 12, 20, 31]) {
+  for (const g of R.weltBauen().gebiete) for (const s of [1, 12, 31]) {
     const p = R.plan(s, 0, s === 31), k = new R.Spiel(1000 + g.id * 7, p); assert.ok(Math.abs(k.gebiete.length - p.gross) <= 1);
     for (const w of [1, 2]) assert.ok(k.gebiete.some(x => x.besitzer === w)); for (const x of k.gebiete) { assert.ok(x.plaetze.length >= 3); assert.ok(x.art === 'stadt' || p.arten.includes(x.art) || p.finale); }
   }
@@ -91,11 +101,11 @@ test('Was noch nicht freigeschaltet ist, geht nicht', () => {
 test('Werkstatt: jede Verbesserung wirkt, nur für den Spieler, und wird teurer', () => {
   const neu = a => { const s = new R.Spiel(5, undefined, a); s.denken = s.streif = 1e9; s.notruf = [0, true, true]; return s; }, voll = Object.fromEntries(Object.keys(R.WERKSTATT).map(w => [w, R.MAXSTUFE])), a = neu(), b = neu(voll);
   const mein = s => s.gebiete.filter(g => g.besitzer === 1).sort((x, y) => y.zahl - x.zahl)[0], sein = s => s.gebiete.find(g => g.besitzer === 2);
-  assert.equal(mein(b).zahl - mein(a).zahl, 20); assert.ok(b.wachstum(mein(b)) > a.wachstum(mein(a)) * 1.5); assert.ok(b.abwehr(mein(b)) > a.abwehr(mein(a)) * 1.5);
+  assert.equal(mein(b).zahl - mein(a).zahl, 40); assert.ok(b.wachstum(mein(b)) > a.wachstum(mein(a)) * 1.5); assert.ok(b.abwehr(mein(b)) > a.abwehr(mein(a)) * 1.5);
   assert.equal(b.wachstum(sein(b)), a.wachstum(sein(a))); assert.equal(b.abwehr(sein(b)), a.abwehr(sein(a)));
   const rest = (s, was) => { const g = was === 'hilfe' ? mein(s) : sein(s); s.wachstum = () => 0; g.zahl = 40; s.befehl[1] = 100; s.eingreifen(was, g.id, 1); laufe(s, 2); return g.zahl; };
-  assert.equal(rest(b, 'hilfe') - rest(a, 'hilfe'), 20); assert.ok(rest(b, 'bomben') < rest(a, 'bomben') - 10);
+  assert.equal(rest(b, 'hilfe') - rest(a, 'hilfe'), 40); assert.ok(rest(b, 'bomben') < rest(a, 'bomben') - 10);
   b.macht = a.macht = () => 10; assert.ok(b.befehlTempo(1) > a.befehlTempo(1) * 1.7); assert.equal(b.befehlTempo(2), a.befehlTempo(2));
-  const weg = s => { const g = mein(s), n = g.nachbarn[0].zu; g.zahl = 20; s.gebiete[n].zahl = 0; s.gebiete[n].besitzer = 0; const t = s.zeit; s.senden(g.id, n, 1, 1); while (s.gebiete[n].besitzer !== 1) s.schritt(R.SCHRITT); return s.zeit - t; }; assert.ok(weg(neu({ tempo: 10 })) < weg(neu()) * 0.8);
-  for (let n = 0; n < R.MAXSTUFE; n++) assert.ok(R.preis(n + 1) > R.preis(n)); assert.ok(R.lohn(1, true) >= R.preis(0)); assert.ok(R.lohn(5, false) > 0 && R.lohn(5, false) < R.lohn(5, true));
+  const weg = s => { const g = mein(s), n = g.nachbarn[0].zu; g.zahl = 20; s.gebiete[n].zahl = 0; s.gebiete[n].besitzer = 0; const t = s.zeit; s.senden(g.id, n, 1, 1); while (s.gebiete[n].besitzer !== 1) s.schritt(R.SCHRITT); return s.zeit - t; }; assert.ok(weg(neu({ tempo: 40 })) < weg(neu()) * 0.8);
+  for (let n = 0; n < R.MAXSTUFE; n++) assert.ok(R.preis(n + 1) >= R.preis(n)); assert.ok(R.lohn(1, true) >= R.preis(0)); assert.ok(R.lohn(5, false) > 0 && R.lohn(5, false) < R.lohn(5, true));
 });

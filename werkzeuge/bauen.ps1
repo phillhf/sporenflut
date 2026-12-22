@@ -5,7 +5,7 @@ $keys = Join-Path $root '..\sporenflut-keys'
 $env:TEMP = $env:TMP = 'C:\Android\tmp'
 function Check($was) { if ($LASTEXITCODE -ne 0) { throw "Fehlgeschlagen: $was" } }
 
-node --test tests/regeln.test.js | Select-String '^(✖|ℹ (pass|fail))'; Check 'Tests'
+node --test tests/regeln.test.js tests/ziele.test.js | Select-String '^(✖|ℹ (pass|fail))'; Check 'Tests'
 & .\gradlew.bat assembleRelease bundleRelease lintRelease --parallel --console=plain -q; Check 'Bau'
 $ver = [regex]::Match((Get-Content app\build.gradle.kts -Raw), 'versionName = "([^"]+)"').Groups[1].Value
 New-Item -ItemType Directory -Force ausgabe | Out-Null
