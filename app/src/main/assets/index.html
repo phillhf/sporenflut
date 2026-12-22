@@ -20,11 +20,17 @@ p{margin:0}
 .schirm{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:24px 20px}
 .schirm>*{width:100%;max-width:440px}
 #start{background:linear-gradient(transparent 30%,#0b2a38ee 60%);justify-content:flex-end;gap:12px}
-#start .matt{margin-bottom:10px}
+#start{overflow:hidden auto;touch-action:pan-y;scrollbar-width:none}#start h1{margin-top:auto}
+.drei{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.drei button,.paar button{padding:8px 6px}
+.drei small,.paar small{display:block;font-size:13px;font-weight:500;opacity:.8;line-height:1.2}
+.wahl{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px;align-items:center;background:var(--tafel);border-radius:14px;padding:4px 4px 4px 16px;font-weight:600}.wahl span{padding-right:12px}
+.wahl button{min-height:42px;padding:4px;background:none;color:var(--matt)}.wahl button[aria-pressed=true]{background:var(--licht);color:var(--tafel)}
+@media(max-height:700px){#start{gap:8px;padding:14px 16px}#start h1{font-size:38px}#start .seite{min-height:50px}#start .haupt{min-height:52px;font-size:18px}#start button{min-height:44px}#start>.matt{display:none}}
 .paar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .seite{color:#fff;font-size:22px;font-weight:800;min-height:62px;border-radius:16px;box-shadow:inset 0 -6px 0 #0004;opacity:.5}
 .seite[aria-pressed=true]{opacity:1;outline:4px solid var(--licht);outline-offset:-4px}
 .zwei{background:var(--licht)}
+.tag{background:#6fd3c0}
 .haupt small{display:block;font-size:14px;font-weight:600;opacity:.75}
 #rot{background:var(--rot)}#blau{background:var(--blau)}
 #hud{position:fixed;inset:0;pointer-events:none}
@@ -32,10 +38,15 @@ p{margin:0}
 #hud button{pointer-events:auto}
 #pauseKnopf{left:12px;top:10px;width:50px;padding:0}
 #pauseKnopf::before{content:"";display:block;width:16px;height:18px;margin:auto;border:solid var(--licht);border-width:0 5px}
-#lage{left:76px;right:16px;top:10px}
-#lage span{font-weight:700}
+#lage{left:76px;right:78px;top:10px}
+#general{right:10px;top:8px;width:56px;height:56px;min-height:0;padding:0;border-radius:50%;background:conic-gradient(var(--gold) calc(var(--v,0)*1%),#0b2a38 0)}
+#general canvas{position:static;display:block;width:46px;height:46px;margin:5px;border-radius:50%;background:var(--taste);opacity:.55}#general.bereit canvas{opacity:1}
+#general.bereit{animation:puls 1.1s ease-in-out infinite}@keyframes puls{50%{box-shadow:0 0 0 6px #ffd23f66}}@media(prefers-reduced-motion:reduce){#general.bereit{animation:none}}
+#bau{display:flex;gap:6px;padding:6px;border-radius:16px;background:var(--tafel);box-shadow:0 4px 18px #0008;pointer-events:auto}
+#bau button{width:82px;padding:4px 2px 6px;font-size:14px;line-height:1.2}#bau canvas{position:static;display:block;width:48px;height:48px;margin:0 auto}#bau b{display:block;color:var(--gold)}#bau button:disabled{opacity:.45}
+#lage span{font-weight:700;display:block;white-space:nowrap;font-size:clamp(13px,4.1vw,17px);line-height:24px}
 #anteile{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--taste);margin-top:5px}
-#hinweis{left:16px;right:16px;top:64px;text-align:center;font-weight:700;text-shadow:0 1px 5px #000c,0 0 2px #000}
+#hinweis{left:16px;right:16px;top:66px;text-align:center;font-weight:700;text-shadow:0 1px 5px #000c,0 0 2px #000}
 #unten{left:12px;right:12px;bottom:12px;max-width:520px;margin:auto;display:grid;grid-template-columns:96px 1fr 96px;gap:8px 10px}
 #befehl{grid-column:1/-1;height:12px;border-radius:6px;background:#0b2a38cc;overflow:hidden}
 #befehl i{display:block;height:100%;width:0;background:var(--gold)}
@@ -55,13 +66,14 @@ p{margin:0}
 #weltbalken{height:12px;border-radius:6px;background:var(--taste);overflow:hidden;margin-top:5px;display:flex}
 #karte{left:0;right:0;bottom:0;height:196px;padding:14px 18px;background:var(--tafel);display:flex;flex-direction:column;justify-content:space-between}
 #karte h2{font-size:24px}#karte p{font-size:15px;line-height:1.3}
-#karte .haupt{min-height:52px}
+#karte #angriff{min-height:52px;flex:1}
+#karte>div:last-child{display:flex;gap:10px}#wGeneral{flex:none;width:52px;padding:0;overflow:hidden}#wGeneral canvas{position:static;display:block;width:48px;height:48px;margin:auto}
 .orden{font-weight:800;color:var(--gold);white-space:nowrap}.orden::before{content:"★ "}
 #weltkopf button{padding:4px 12px;font-size:15px;line-height:1.3}#weltkopf .orden{display:block}
-#werkstatt,#feldzuege{background:var(--boden);gap:14px;padding-bottom:0}
+#werkstatt,#feldzuege,#sammlung{background:var(--boden);gap:14px;padding-bottom:0}
 .kopf h2{font-size:clamp(24px,8vw,32px)}.kopf button{flex:none;padding:10px 16px}
 .kopf{gap:10px;display:flex;justify-content:space-between;align-items:center}
-#teile,#liste{flex:1;min-height:0;overflow:hidden auto;touch-action:pan-y;scrollbar-width:none;display:flex;flex-direction:column;gap:10px;padding-bottom:20px}
+#teile,#liste,#stuecke{flex:1;min-height:0;overflow:hidden auto;touch-action:pan-y;scrollbar-width:none;display:flex;flex-direction:column;gap:10px;padding-bottom:20px}
 .teil{background:var(--tafel);border-radius:14px;padding:12px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px;align-items:center;flex:none}
 .teil canvas{position:static;width:52px;height:52px;grid-row:1/3}
 .teil b{align-self:end}.teil .matt{font-size:14px;line-height:1.25;align-self:start}
@@ -72,6 +84,11 @@ p{margin:0}
 #liste button{flex:none;display:flex;align-items:center;gap:14px;text-align:left;background:var(--tafel);padding:10px 14px}
 #liste b{flex:none;width:46px;height:46px;border-radius:12px;background:var(--land);color:var(--dunkel);display:grid;place-items:center;font-size:18px}
 #liste small{display:block;font-weight:500;font-size:14px;color:var(--matt)}#liste button:disabled{opacity:.45}#liste .jetzt{outline:3px solid var(--gold);outline-offset:-3px}
+#stuecke .teil.jetzt{outline:3px solid var(--gold);outline-offset:-3px}#stuecke .zu canvas{filter:brightness(0) opacity(.45)}#stuecke h3{margin:8px 0 0;font-size:18px}#stuecke .teil p{grid-column:1/-1;font-size:14.5px;line-height:1.35;margin-top:6px}
+#looks{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;flex:none}#looks button{padding:8px 4px;font-size:14px;line-height:1.2;background:var(--tafel)}#looks canvas{position:static;display:block;width:64px;height:64px;margin:0 auto 4px}#looks .jetzt{outline:3px solid var(--gold);outline-offset:-3px}#looks small{display:block;color:var(--matt);font-weight:500;font-size:12.5px}
+.erfolg{grid-template-columns:34px minmax(0,1fr) auto}.erfolg i.s{font-style:normal;font-size:28px;color:var(--taste);grid-row:1/3}.erfolg.da i.s{color:var(--gold)}.erfolg .stand{grid-column:3;grid-row:1/3;font-weight:700;color:var(--matt)}
+#fSterne{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center;font-size:13.5px;line-height:1.2;color:var(--matt)}#fSterne b{display:block;font-size:40px;line-height:1;color:var(--taste)}#fSterne .da b{color:var(--gold)}#fSterne .da{color:var(--licht)}
+#fNeu{color:var(--gold);font-weight:700;white-space:pre-line}
 #fenster{justify-content:center;background:#08202bcc}
 #fenster>div{background:var(--tafel);border-radius:22px;padding:26px 22px;display:flex;flex-direction:column;gap:12px}
 </style></head><body>
@@ -79,7 +96,8 @@ p{margin:0}
 <div id="hud" hidden>
   <button id="pauseKnopf" aria-label="Pause"></button>
   <div id="lage"><span id="levelname"></span><div id="anteile"></div></div>
-  <p id="hinweis"></p>
+  <button id="general" aria-label="General"><canvas></canvas></button>
+  <p id="hinweis"></p><div id="bau" hidden></div>
   <div id="unten"><div id="befehl"><i></i></div>
     <button class="griff" id="bomben"><svg viewBox="0 0 36 36"><circle cx="16" cy="22" r="11" fill="#15141b"/><path d="M22 13l4-4" stroke="#15141b" stroke-width="5"/><path d="M26 9q3-5 7-2" stroke="#e8a33a" stroke-width="2.5" fill="none"/><circle cx="33" cy="7" r="2.6" fill="#ff5a36"/><path d="M10 20q1-5 5-6" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>Bomben</button>
     <div id="menge"><button data-m="0.5">Hälfte</button><button data-m="1">Alle</button></div>
@@ -88,13 +106,15 @@ p{margin:0}
 <main id="start" class="schirm">
   <h1>Spielzeug<br>krieg</h1><p class="matt">Für wen kämpfst du?</p>
   <div class="paar"><button class="seite" id="rot">Rot</button><button class="seite" id="blau">Blau</button></div>
-  <button class="haupt" id="feldzug"></button><button class="haupt zwei" id="endlos"></button>
-  <button id="zuWerkstatt">Werkstatt <span class="orden"></span></button>
+  <button class="haupt" id="feldzug"></button>
+  <div class="paar"><button class="haupt zwei" id="endlos"></button><button class="haupt tag" id="tag"></button></div>
+  <div class="wahl" id="armeen" role="group" aria-label="Armeen auf der Karte"><span>Armeen</span><button data-a="2">2</button><button data-a="3">3</button><button data-a="4">4</button></div>
+  <div class="drei"><button id="zuGeneral">General<small></small></button><button id="zuWerkstatt">Werkstatt<small><span class="orden"></span></small></button><button id="zuSammlung">Sammlung<small></small></button></div>
   <div class="paar"><button id="ton"></button><button id="datenschutz">Datenschutz</button></div>
 </main>
 <section id="welt" class="schirm" hidden>
   <div id="weltkopf"><button id="weltMenue">Menü</button><div><span id="weltstand"></span><div id="weltbalken"></div></div><button id="weltWerkstatt" >Werkstatt<span class="orden"></span></button></div>
-  <div id="karte"><div><h2 id="kTitel"></h2><p id="kText" class="matt"></p></div><button class="haupt" id="angriff">Angreifen</button></div>
+  <div id="karte"><div><h2 id="kTitel"></h2><p id="kText" class="matt"></p></div><div><button id="wGeneral" aria-label="General wählen"><canvas></canvas></button><button class="haupt" id="angriff">Angreifen</button></div></div>
 </section>
 <section id="feldzuege" class="schirm" hidden>
   <div class="kopf"><h2>Feldzüge</h2><button id="listeZurueck">Zurück</button></div>
@@ -105,6 +125,10 @@ p{margin:0}
   <p><span class="orden"></span> <span class="matt">Orden. Du bekommst sie nach jeder Schlacht.</span></p>
   <div id="teile"></div>
 </section>
-<section id="fenster" class="schirm" hidden><div><h2 id="fTitel"></h2><p id="fText" class="matt"></p><button class="haupt" id="f1"></button><button id="f2"></button><button id="f3"></button></div></section>
+<section id="sammlung" class="schirm" hidden>
+  <div class="kopf"><h2 id="sTitel"></h2><button id="sZurueck">Zurück</button></div>
+  <div id="stuecke"></div>
+</section>
+<section id="fenster" class="schirm" hidden><div><h2 id="fTitel"></h2><div id="fSterne"></div><p id="fText" class="matt"></p><p id="fNeu"></p><button class="haupt" id="f1"></button><button id="f2"></button><button id="f3"></button><button id="f4"></button></div></section>
 <script src="engine.js"></script><script src="bilder.js"></script><script src="welt.js"></script><script src="game.js"></script>
 </body></html>

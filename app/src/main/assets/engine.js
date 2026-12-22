@@ -20,6 +20,23 @@
   const TURM = { weit: 215, takt: 0.8 }, MINE = { weit: 78, zurueck: 25 };
   const BOSSE = { robo: { name: 'Riesenroboter', tempo: 46 }, rex: { name: 'Riesendino', tempo: 60 } };
 
+  // In der Schlacht ausbauen: Eine Stadt wird für ein paar Soldaten zu etwas Besserem
+  const BAU = { kaserne: 15, burg: 15, turm: 12 };
+  // Generäle: plus wirkt immer (wie die Werkstatt), kann ist die Fähigkeit auf Knopfdruck. ab = Bosse oder Feldzüge, die man dafür besiegt haben muss
+  const GENERAL = { start: 25, takt: 55 };
+  const GENERAELE = {
+    ziegel: { name: 'Major Ziegel', plus: { abwehr: 10 }, immer: 'Deine Gebiete halten 10 % mehr aus.', kann: 'Schutzwall', text: '12 Sekunden lang halten deine Gebiete doppelt so viel aus.' },
+    galopp: { name: 'Rittmeister Galopp', plus: { tempo: 12 }, immer: 'Deine Einheiten laufen 12 % schneller.', kann: 'Sturmlauf', text: '10 Sekunden lang rücken deine Truppen fast doppelt so schnell aus und vor.', ab: { bosse: 1 } },
+    schraube: { name: 'Ingenieurin Schraube', plus: {}, immer: 'Ausbauen in der Schlacht kostet dich ein Drittel weniger.', kann: 'Nachschubkiste', text: 'Jedes deiner Gebiete bekommt sofort 5 Soldaten.', ab: { bosse: 3 } },
+    kette: { name: 'Panzergeneral Kette', plus: { start: 5 }, immer: 'Du beginnst mit 5 Soldaten mehr.', kann: 'Panzerkolonne', text: 'Aus deinen vier stärksten Frontgebieten rollen je zwei Panzer auf den schwächsten Nachbarn.', ab: { feldzuege: 1 } },
+    kralle: { name: 'Dino-Zähmerin Kralle', plus: {}, immer: 'Wilde Dinos lassen deine Gebiete in Ruhe.', kann: 'Dinoruf', text: 'Ein wildes Nachbargebiet läuft zu dir über. Gibt es keins, greifen vier deiner Dinos an.', ab: { bosse: 6 } },
+    wolke: { name: 'Fliegerin Wolke', plus: { funk: 20 }, immer: 'Deine Befehlspunkte füllen sich 20 % schneller.', kann: 'Bombenteppich', text: 'Drei Bomber treffen die drei stärksten Gebiete deiner Gegner.', ab: { feldzuege: 2 } }
+  };
+  const REGELN = {
+    panzer: ['Panzertag', 'Aus allen Gebieten rollen Panzer.'], tempo: ['Eiltag', 'Alle Einheiten laufen doppelt so schnell.'], dinos: ['Dinotag', 'Überall wilde Gebiete, ständig sind Dinos unterwegs.'],
+    funk: ['Bombentag', 'Befehlspunkte füllen sich dreimal so schnell.'], wachstum: ['Großer Andrang', 'Truppen wachsen überall doppelt so schnell nach.'], minen: ['Minenfeld', 'Auf fast allen Wegen liegen Minen.']
+  };
+
   function zufall(seed) {
     let a = (seed * 2654435761) >>> 0;
     return function () {
@@ -142,6 +159,12 @@
     if (z) do for (let i = 9; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [l[i], l[j]] = [l[j], l[i]]; } while (doppelt()); return l[(n - 4) % 10];
   };
 
+  // Insel des Tages: tag = laufende Nummer des Kalendertags. Überall dieselbe Insel, ganz ohne Internet.
+  function tagesinsel(tag) {
+    const rnd = zufall(tag + 900), regeln = Object.keys(REGELN), n = tag % regeln.length, regel = regeln[(n + Math.floor(tag / regeln.length)) % regeln.length];
+    return { nr: 500000 + tag, regel, name: REGELN[regel][0], text: REGELN[regel][1], ziel: ['alles', 'haupt', 'konvoi', 'boss', 'halten'][Math.floor(rnd() * 5)], land: LAND[Math.floor(rnd() * 8)][0], form: Math.floor(rnd() * 10) };
+  }
+
   // ---------- Weltkarte für den Feldzug ----------
   const NAMEN = ['Kinderzimmer', 'Bauklotzbucht', 'Murmelmoor', 'Kreiselküste', 'Knopfingen', 'Teppichtal', 'Puppenstein', 'Würfelwald', 'Kissenberge', 'Schnurland', 'Pappkap', 'Brummkreiselheide', 'Dominodorf', 'Stelzenstrand', 'Zinnfeld', 'Trommelhügel', 'Drachenwiese', 'Schaukelpass', 'Kartenhausen', 'Kasperkliff', 'Lokomotivia', 'Gummientensee', 'Holzpferdhöhe', 'Blechstadt', 'Kleisterklamm', 'Wackelturm', 'Flummifels', 'Reifenrund', 'Seifenkistental', 'Knallerbsenkap', 'Lampionlagune', 'Konfettikamm', 'Rasselriff', 'Tretrollertor', 'Luftballonien', 'Puzzlepfad', 'Hampelmannheim', 'Glitzergrund', 'Schleifenburg', 'Zauberwürfel', 'Papierfliegerpass', 'Spieluhrspitze'];
   const WELTMASS = { b: 1000, h: 2330 };
@@ -180,7 +203,9 @@
   const NEUES = { 3: ['kaserne', 'Neu: Kasernen bilden Soldaten schneller aus.'], 4: ['hilfe', 'Neu: Fallschirme. Schick Verstärkung in eins deiner Gebiete, wenn es eng wird.'], 5: ['burg', 'Neu: Burgen halten viel mehr aus.'], 6: ['wild', 'Neu: Auf wilden Gebieten leben Dinos. Wer sie besiegt, bekommt Beute.'], 7: ['bomben', 'Neu: Bomben. Triff ein Gebiet, das zu stark für dich ist.'], 8: ['turm', 'Neu: Geschütztürme. Wem einer gehört, für den schießt er auf Feinde in der Nähe.'], 10: ['minen', 'Neu: Minen auf den Wegen. Sie treffen jeden und sind nach einer Weile wieder scharf.'], 9: ['stall', 'Neu: Der Reiterhof schickt schnelle Reiter.'], 11: ['werk', 'Neu: Das Panzerwerk baut langsame, starke Panzer.'], 13: ['gegner', 'Ab jetzt greift auch der Gegner mit Bomben und Fallschirmen ein.'] };
   // Durchschnittlicher Ausbau, den man sich bis zu dieser Stufe leisten kann
   const erwartet = s => { let geld = 0, n = 0; for (let i = 1; i < s; i++) geld += lohn(i, true); geld /= 7; while (n < MAXSTUFE && geld >= preis(n)) geld -= preis(n++); return n; };
-  function plan(stufe, pech, finale, ziel, bossArt) {
+  // mehr Armeen brauchen mehr Platz: ab drei mindestens 9, ab vier mindestens 12 Gebiete
+  const platz = (n, armeen) => (armeen > 2 ? Math.min(17, Math.max(n + armeen - 2, armeen > 3 ? 12 : 9)) : n);
+  function plan(stufe, pech, finale, ziel, bossArt, armeen) {
     const s = Math.max(1, stufe), da = w => Object.keys(NEUES).some(n => n <= s && NEUES[n][0] === w), t = Math.min(1, (s - 1) / 32), mehr = Math.log2(1 + Math.max(0, s - 33) / 20), mild = Math.pow(0.85, Math.min(5, pech || 0));
     // Ab Stufe 11 rüstet auch der Gegner auf, damit die Werkstatt nötig bleibt
     const auf = Math.min(1, Math.max(0, s - 10) / 12) * (erwartet(s) / 18 + 0.08 * mehr) * mild, x = s < 32 ? s : 31 + 14 * Math.log2(1 + (s - 31) / 25);
@@ -188,9 +213,9 @@
       ziel: finale ? 'boss' : ziel || 'alles', minen: da('minen') ? Math.min(4, 2 + Math.floor((s - 10) / 8)) : 0, dauer: Math.min(180, 90 + Math.round(s / 5) * 15), etappen: Math.min(5, 3 + Math.floor(s / 12)),
       konvoi: Math.round(18 + 0.5 * x),
       boss: { art: finale ? 'robo' : bossArt || (s % 2 ? 'robo' : 'rex'), leben: Math.round((45 + 6.5 * x) * (finale ? 1.2 : 1) * mild), wucht: Math.round((9 + 0.45 * x) * mild) },
-      stufe: s, gross: Math.min(17, 5 + Math.round((s - 1) * 0.5)), neu: NEUES[s] ? NEUES[s][1] : '', neuArt: NEUES[s] ? NEUES[s][0] : '', bomben: da('bomben'), hilfe: da('hilfe'), finale: !!finale,
+      stufe: s, armeen: armeen || 2, gross: platz(Math.min(17, 5 + Math.round((s - 1) * 0.5)), armeen), bau: Object.keys(BAU).filter(da), neu: NEUES[s] ? NEUES[s][1] : '', neuArt: NEUES[s] ? NEUES[s][0] : '', bomben: da('bomben'), hilfe: da('hilfe'), finale: !!finale,
       arten: ['wild', 'turm', 'werk', 'kaserne', 'burg', 'stall', 'wild', 'burg'].filter(da),
-      ki: { pause: (7 - 4.6 * t) / mild / (1 + 0.1 * mehr), wachstum: (0.4 + 0.5 * t + 0.06 * mehr) * mild + 0.4 * auf, abwehr: 1 + 0.4 * auf, start: 12 * auf, reserve: 1.8 - 0.55 * t, befehl: da('gegner') ? 0.12 + 0.25 * t : 0, warte: 14 - 10 * t }
+      ki: { pause: (7 - 4.6 * t) / mild / (1 + 0.1 * mehr), wachstum: (0.4 + 0.5 * t + 0.06 * mehr) * mild + 0.4 * auf, abwehr: 1 + 0.4 * auf, start: 12 * auf, reserve: 1.8 - 0.55 * t, befehl: da('gegner') ? 0.12 + 0.25 * t : 0, warte: 14 - 10 * t, bau: s > 15 ? 0.2 : 0 }
     };
   }
   function karteBauen(nr, p) {
@@ -221,6 +246,11 @@
       const her = { [unten.id]: -1 }, tief = { [unten.id]: 0 }, q = [unten.id]; while (q.length) { const a = q.shift(); for (const n of g[a].nachbarn) if (her[n.zu] === undefined && g[n.zu].besitzer !== 2) { her[n.zu] = a; tief[n.zu] = tief[a] + 1; q.push(n.zu); } }
       const z = frei.filter(o => tief[o.id] <= p.etappen).sort((a, b) => tief[b.id] - tief[a.id] || abstand(b, unten) - abstand(a, unten))[0]; route = []; for (let i = z.id; i >= 0; i = her[i]) route.unshift(i);
     }
+    // Dritte und vierte Armee: so weit weg wie möglich von allen anderen, mit einem starken Gebiet
+    for (let w = 3; w <= ((p && p.armeen) || 2); w++) {
+      const da = g.filter(o => o.besitzer), fern = o => Math.min(...da.map(d => abstand(d, o) * (d.besitzer === 1 ? 0.8 : 1))), o = frei.filter(o => !route || !route.includes(o.id)).sort((a, b) => fern(b) - fern(a))[0];
+      if (o) { o.besitzer = w; o.zahl = 18; frei.splice(frei.indexOf(o), 1); }
+    }
     // Minen nur abseits der Startgebiete und nie auf der Strecke des Konvois
     const strecke = k2 => route && route.some((x, i) => (k2.a === x && k2.b === route[i + 1]) || (k2.b === x && k2.a === route[i + 1]));
     const wege = k.kanten.filter(w => !g[w.a].besitzer && !g[w.b].besitzer && !strecke(w)), minen = [];
@@ -230,7 +260,8 @@
       const topf = arten.filter(a => a !== p.neuArt), n = Math.round((0.35 + rnd() * 0.5) * frei.length); arten = arten.filter(a => a === p.neuArt).slice(0, 1); let wilde = arten.filter(a => a === 'wild').length;
       while (arten.length < n) { const a = topf[Math.floor(rnd() * topf.length)]; if (a !== 'wild' || ++wilde < 4) arten.push(a); }
     }
-    arten = arten.slice(0, frei.length - 1);
+    if (p && p.regel === 'dinos') arten = ['wild', 'wild', 'wild', 'wild', 'turm', 'burg'];
+    arten = arten.slice(0, Math.max(0, frei.length - 1));
     arten.forEach((a, i) => { frei[i].art = a; if (a === 'wild') frei[i].wildnis = true, frei[i].zahl = 14 + Math.round(rnd() * 4); if (a === 'burg') frei[i].zahl = 7; });
     g.forEach(o => { // Plätze, auf denen Figuren stehen und herumlaufen können
       o.plaetze = [];
@@ -261,10 +292,13 @@
   class Spiel {
     constructor(nr, p, ausbau) { // p = plan(...); ohne Plan ist alles freigeschaltet. ausbau = Stufen aus der Werkstatt
       this.plus = {}; for (const w in WERKSTATT) this.plus[w] = WERKSTATT[w].je * ((ausbau && ausbau[w]) || 0);
+      this.regel = (p && p.regel) || ''; this.general = (p && GENERAELE[p.general] && p.general) || ''; if (this.general) for (const w in GENERAELE[this.general].plus) this.plus[w] += GENERAELE[this.general].plus[w];
+      this.ruhe = GENERAL.start; this.wall = this.sturm = 0; this.zaehler = { verloren: 0, dinos: 0, bauten: 0 }; this.bau = p ? p.bau : Object.keys(BAU);
       Object.assign(this, karteBauen(nr, p)); this.frei = { bomben: !p || p.bomben, hilfe: !p || p.hilfe };
       this.ki = Object.assign({ pause: 2.6, wachstum: 0.9, reserve: 1.25, befehl: 0.35, warte: 3, abwehr: 1, start: 0 }, p && p.ki);
-      for (const [w, n] of [[1, this.plus.start], [2, Math.round(this.ki.start)]]) this.gebiete.filter(g => g.besitzer === w).sort((a, b) => b.zahl - a.zahl)[0].zahl += n;
-      this.truppen = []; this.einsaetze = []; this.befehl = [0, BEFEHL.start, 20];
+      this.armeen = [1, 2, 3, 4].filter(w => this.gebiete.some(g => g.besitzer === w)); this.anfang = this.gebiete.filter(g => g.besitzer === 1).length;
+      for (const w of this.armeen) { const n = w === 1 ? this.plus.start : Math.round(this.ki.start); this.gebiete.filter(g => g.besitzer === w).sort((a, b) => b.zahl - a.zahl)[0].zahl += n; }
+      this.truppen = []; this.einsaetze = []; this.befehl = [0, BEFEHL.start, 20, 20, 20];
       this.zeit = 0; this.rest = 0; this.sieger = 0; this.ereignisse = []; this.streif = STREIFZUG;
       this.rnd = zufall(nr * 31 + 7); this.denken = this.ki.warte; this.notruf = []; this.grund = '';
       const z = this.ziel; this.boss = this.konvoi = null; this.turmTakt = {};
@@ -272,12 +306,13 @@
       if (z.art === 'boss') this.boss = { ...p.boss, max: p.boss.leben, ort: z.id, von: z.id, weg: null, s: 0, warte: this.ki.warte + 12, blitz: 0 };
       if (z.art === 'konvoi') this.konvoi = { route: z.route, i: 0, s: 0, faehrt: 0, warte: 4, leben: p.konvoi, max: p.konvoi };
     }
-    abwehr(g) { return ARTEN[g.art].abwehr * (g.besitzer === 1 ? 1 + this.plus.abwehr / 100 : g.besitzer ? this.ki.abwehr : 1); }
-    wachstum(g) { return g.besitzer ? ARTEN[g.art].wachstum * (g.besitzer === 2 ? this.ki.wachstum : 1 + this.plus.wachstum / 100) : 0; }
+    abwehr(g) { return ARTEN[g.art].abwehr * (g.besitzer === 1 ? (1 + this.plus.abwehr / 100) * (this.wall > 0 ? 2 : 1) : g.besitzer ? this.ki.abwehr : 1); }
+    wachstum(g) { return g.besitzer ? ARTEN[g.art].wachstum * (this.regel === 'wachstum' ? 2 : 1) * (g.besitzer > 1 ? this.ki.wachstum : 1 + this.plus.wachstum / 100) : 0; }
     macht(wem) { return this.gebiete.reduce((s, g) => s + (g.besitzer === wem ? g.zahl + 5 : 0), 0) + this.truppen.reduce((s, t) => s + (t.wem === wem ? t.kraft : 0), 0); }
+    gegenmacht(wem) { return Math.max(0, ...this.armeen.filter(w => w !== wem).map(w => this.macht(w))); } // der stärkste der anderen
     befehlTempo(wem) {
-      const ich = this.macht(wem), er = this.macht(3 - wem);
-      return BEFEHL.takt * (1 + BEFEHL.aufholen * Math.max(0, (er - ich) / (er + ich || 1))) * (wem === 2 ? this.ki.befehl : 1 + this.plus.funk / 100);
+      const ich = this.macht(wem), er = this.gegenmacht(wem);
+      return (this.regel === 'funk' ? 3 : 1) * BEFEHL.takt * (1 + BEFEHL.aufholen * Math.max(0, (er - ich) / (er + ich || 1))) * (wem > 1 ? this.ki.befehl : 1 + this.plus.funk / 100);
     }
     weg(von, nach) { // kürzester Weg; unterwegs nur durch eigenes Land
       if (von === nach) return null;
@@ -333,6 +368,30 @@
       return true;
     }
     routeEnde(von) { const g = this.gebiete[von]; if (g.route === null) return false; g.route = null; g.auftrag = null; return true; }
+    // ---------- Ausbauen, General, Sterne ----------
+    bauPreis(art, wem) { return Math.round(BAU[art] * (wem === 1 && this.general === 'schraube' ? 2 / 3 : 1)); }
+    bauen(id, art, wem) {
+      const g = this.gebiete[id], n = this.bauPreis(art, wem); if (!g || this.sieger || g.besitzer !== wem || g.art !== 'stadt' || !this.bau.includes(art) || g.zahl < n + 1) return false;
+      g.zahl -= n; g.art = art; if (g.auftrag) g.auftrag.menge = Math.min(g.auftrag.menge, Math.floor(g.zahl)); if (wem === 1) this.zaehler.bauten++; this.ereignisse.push({ typ: 'gebaut', ziel: id, wem, art }); return true;
+    }
+    front(wem) { return this.gebiete.filter(g => g.besitzer === wem && g.nachbarn.some(n => this.gebiete[n.zu].besitzer !== wem)).sort((a, b) => b.zahl - a.zahl); }
+    vorstoss(art, gebiete, je) { // kostenlose Einheiten auf den schwächsten Nachbarn
+      for (const g of gebiete) {
+        const n = g.nachbarn.filter(n => this.gebiete[n.zu].besitzer !== 1).sort((a, b) => { const x = this.gebiete[a.zu], y = this.gebiete[b.zu]; return x.zahl * this.abwehr(x) - y.zahl * this.abwehr(y); })[0];
+        for (let i = 0; i < je; i++) this.truppen.push({ wem: 1, art, kraft: EINHEIT[art].kraft, weg: [n], i: 0, s: 0.12 * i, von: g.id, seite: 0, tot: false });
+      }
+    }
+    faehigkeit() {
+      if (!this.general || this.ruhe > 0 || this.sieger) return false; const w = this.general, mein = this.gebiete.filter(g => g.besitzer === 1), front = this.front(1); if (!mein.length) return false;
+      if (w === 'ziegel') this.wall = 12; else if (w === 'galopp') this.sturm = 10; else if (w === 'schraube') mein.forEach(g => { g.zahl += 5; });
+      else if (w === 'kette') this.vorstoss('panzer', front.slice(0, 4), 2);
+      else if (w === 'kralle') { const z = front.flatMap(g => g.nachbarn.map(n => this.gebiete[n.zu])).filter(g => g.art === 'wild' && !g.besitzer)[0]; if (z) this.erobern(z, 1, z.zahl / 2); else this.vorstoss('dino', front.slice(0, 2), 2); }
+      else this.gebiete.filter(g => g.besitzer > 1).sort((a, b) => b.zahl - a.zahl).slice(0, 3).forEach((g, i) => this.einsaetze.push({ was: 'bomben', ziel: g.id, wem: 1, rest: EINSATZ.bomben.dauer + i * 0.3 }));
+      this.ruhe = GENERAL.takt; this.ereignisse.push({ typ: 'general', was: w }); return true;
+    }
+    // Drei Sterne: gewonnen, zügig (beim Halten: Land dazugewonnen), kein Gebiet verloren
+    zeitziel() { const n = this.gebiete.length, a = this.armeen.length; return Math.round(({ alles: 45 + 6.5 * n, haupt: 35 + 5 * n, konvoi: 35 + 4 * n, boss: 40 + 3.2 * n }[this.ziel.art] || 0) * (this.ziel.art === 'alles' ? 1 + (a - 2) * 0.2 : 1) / 10) * 10; }
+    sterne() { const land = this.gebiete.filter(g => g.besitzer === 1).length; return [this.sieger === 1, this.sieger === 1 && (this.ziel.art === 'halten' ? land >= this.anfang + 3 : this.zeit <= this.zeitziel()), this.sieger === 1 && !this.zaehler.verloren]; }
     // Eingreifen: Bomben treffen jedes Gebiet, das einem nicht gehört. Fallschirmjäger landen nur im eigenen.
     darf(was, ziel, wem) { const g = this.gebiete[ziel]; return !!g && (wem === 1 ? this.frei[was] : this.ki.befehl > 0) && !this.sieger && this.befehl[wem] >= EINSATZ[was].preis && (was === 'hilfe') === (g.besitzer === wem); }
     eingreifen(was, ziel, wem) {
@@ -418,18 +477,18 @@
       if (this.konvoi) { if (this.konvoi.leben <= 0) aus(-1, 'konvoi'); else if (this.konvoi.i === z.route.length - 1) aus(1, 'konvoi'); }
       if (this.boss && this.boss.leben <= 0) aus(1, 'boss');
       const lebt = w => this.gebiete.some(g => g.besitzer === w) || this.truppen.some(t => t.wem === w);
-      if (!lebt(1)) aus(-1, ''); else if (!lebt(2) && !this.boss) aus(1, '');
+      if (!lebt(1)) aus(-1, ''); else if (!this.boss && !this.armeen.some(w => w > 1 && lebt(w))) aus(1, '');
     }
     wunsch(wem, z) { // Was fürs Missionsziel zählt, ist den Computerspielern wichtiger
       const m = this.ziel, v = this.konvoi;
-      if (m.art === 'haupt') return wem === 1 && z === m.id ? 3 : 1; if (m.art === 'halten') return wem === 2 && z === m.id ? 1.6 : 1;
+      if (m.art === 'haupt') return wem === 1 && z === m.id ? 3 : 1; if (m.art === 'halten') return wem > 1 && z === m.id ? 1.6 : 1;
       if (v) return z === v.route[wem === 1 ? v.i + 1 : v.i] ? (wem === 1 ? 4 : 1.6) : 1; return this.boss && wem === 1 && !this.boss.weg && z === this.boss.ort ? 2 : 1;
     }
     schritt(dt) {
-      this.zeit += dt;
-      if (!this.sieger) for (const w of [1, 2]) this.befehl[w] = Math.min(BEFEHL.max, this.befehl[w] + this.befehlTempo(w) * dt);
+      this.zeit += dt; this.ruhe = Math.max(0, this.ruhe - dt); this.wall -= dt; this.sturm -= dt;
+      if (!this.sieger) for (const w of this.armeen) this.befehl[w] = Math.min(BEFEHL.max, this.befehl[w] + this.befehlTempo(w) * dt);
       // Letztes Aufgebot: Wer das erste Mal weit zurückfällt, darf sofort voll eingreifen
-      for (const w of [1, 2]) if (!this.notruf[w] && this.zeit > 10 && (w === 1 ? this.frei.hilfe : this.ki.befehl > 0) && this.macht(w) < this.macht(3 - w) * BEFEHL.notruf) { this.notruf[w] = true; this.befehl[w] = BEFEHL.max; this.ereignisse.push({ typ: 'notruf', wem: w }); }
+      for (const w of this.armeen) if (!this.notruf[w] && this.zeit > 10 && (w === 1 ? this.frei.hilfe : this.ki.befehl > 0) && this.macht(w) < this.gegenmacht(w) * BEFEHL.notruf) { this.notruf[w] = true; this.befehl[w] = BEFEHL.max; this.ereignisse.push({ typ: 'notruf', wem: w }); }
       for (const e of this.einsaetze) if ((e.rest -= dt) <= 0) this.wirken(e);
       this.einsaetze = this.einsaetze.filter(e => e.rest > 0);
       for (const g of this.gebiete) {
@@ -440,9 +499,9 @@
           const weg = this.weg(g.id, g.route); if (weg) { g.auftrag = { weg, menge: Math.floor(g.zahl) - g.wache }; g.reihe = g.reihe || 0; }
         }
         if (!g.auftrag) continue;
-        g.takt += dt * AUSSTOSS;
+        g.takt += dt * AUSSTOSS * (g.besitzer === 1 && this.sturm > 0 ? 2 : 1);
         while (g.auftrag) {
-          let art = ARTEN[g.art].einheit; const m = Math.min(g.auftrag.menge, Math.floor(g.zahl));
+          let art = this.regel === 'panzer' ? 'panzer' : ARTEN[g.art].einheit; const m = Math.min(g.auftrag.menge, Math.floor(g.zahl));
           if (m < 1) { g.auftrag = null; g.takt = 0; break; }
           if (m < EINHEIT[art].kraft) art = 'soldat'; // der Rest geht zu Fuß
           const kraft = EINHEIT[art].kraft;
@@ -453,10 +512,10 @@
       }
       // Wilde Gebiete schicken ab und zu ein Tier auf Streifzug
       if ((this.streif -= dt) <= 0) {
-        this.streif = STREIFZUG * (0.7 + this.rnd() * 0.6);
-        const w = this.gebiete.filter(g => g.art === 'wild' && !g.besitzer && g.nachbarn.some(n => this.gebiete[n.zu].besitzer));
+        this.streif = STREIFZUG * (0.7 + this.rnd() * 0.6) * (this.regel === 'dinos' ? 0.3 : 1); const beute = n => this.gebiete[n.zu].besitzer > (this.general === 'kralle' ? 1 : 0);
+        const w = this.gebiete.filter(g => g.art === 'wild' && !g.besitzer && g.nachbarn.some(beute));
         if (w.length) {
-          const g = w[Math.floor(this.rnd() * w.length)], z = g.nachbarn.filter(n => this.gebiete[n.zu].besitzer), n = z[Math.floor(this.rnd() * z.length)];
+          const g = w[Math.floor(this.rnd() * w.length)], z = g.nachbarn.filter(beute), n = z[Math.floor(this.rnd() * z.length)];
           this.truppen.push({ wem: 0, art: 'dino', kraft: EINHEIT.dino.kraft, weg: [n], i: 0, s: 0, von: g.id, seite: 0, tot: false });
           this.ereignisse.push({ typ: 'streifzug', von: g.id });
         }
@@ -464,7 +523,7 @@
       const jeKante = new Map();
       for (const t of this.truppen) {
         const st = t.weg[t.i], ka = this.kanten[st.kante];
-        t.s += EINHEIT[t.art].tempo * (t.wem === 1 ? 1 + this.plus.tempo / 100 : 1) * dt / ka.laenge;
+        t.s += EINHEIT[t.art].tempo * (t.wem === 1 ? (1 + this.plus.tempo / 100) * (this.sturm > 0 ? 1.8 : 1) : 1) * (this.regel === 'tempo' ? 2 : 1) * dt / ka.laenge;
         if (t.s >= 1) { this.ankunft(t, st.zu); if (t.tot) continue; }
         const jetzt = t.weg[t.i].kante, l = jeKante.get(jetzt);
         if (l) l.push(t); else jeKante.set(jetzt, [t]);
@@ -483,11 +542,11 @@
       });
       this.truppen = this.truppen.filter(t => !t.tot);
       this.fallen(dt); this.bossSchritt(dt); this.konvoiSchritt(dt); this.truppen = this.truppen.filter(t => !t.tot);
-      if ((this.denken -= dt) <= 0) { this.denken = this.ki.pause * (0.7 + this.rnd() * 0.6); this.kiZug(2, this.ki.reserve); this.kiEingriff(2); }
+      if ((this.denken -= dt) <= 0) { this.denken = this.ki.pause * (0.7 + this.rnd() * 0.6); for (const w of this.armeen) if (w > 1) { this.kiZug(w, this.ki.reserve); this.kiEingriff(w); if (this.ki.bau && this.rnd() < this.ki.bau) this.kiBau(w); } }
       if (!this.sieger) this.zielPruefen();
     }
     erobern(g, wem, rest) {
-      const vorher = g.besitzer, wild = g.art === 'wild';
+      const vorher = g.besitzer, wild = g.art === 'wild'; if (vorher === 1) this.zaehler.verloren++; if (wild && wem === 1) this.zaehler.dinos++;
       g.besitzer = wem; g.zahl = Math.max(1, rest || 0); g.auftrag = null; g.route = null; g.takt = 0;
       if (wild) { g.art = 'stadt'; g.zahl += BEUTE; this.befehl[wem] = Math.min(BEFEHL.max, this.befehl[wem] + BEFEHL.beute); }
       this.ereignisse.push({ typ: 'erobert', ziel: g.id, wem, vorher, wild });
@@ -527,16 +586,20 @@
         this.senden(g.id, front.reduce((a, b) => (abstand(g, a) <= abstand(g, b) ? a : b)).id, 0.8, wem);
       });
     }
+    kiBau(wem) { // im Hinterland Kasernen, an der Front Geschütztürme
+      const g = this.gebiete.filter(g => g.besitzer === wem && g.art === 'stadt' && !g.auftrag && g.zahl >= 22).sort((a, b) => b.zahl - a.zahl)[0]; if (!g) return false;
+      return this.bauen(g.id, g.nachbarn.some(n => { const b = this.gebiete[n.zu].besitzer; return b && b !== wem; }) ? 'turm' : 'kaserne', wem);
+    }
     kiEingriff(wem) {
       // Bedrohtes eigenes Gebiet retten, sonst das stärkste feindliche Grenzgebiet bombardieren
-      const gefahr = this.gebiete.filter(g => g.besitzer === wem).map(g => ({ g, n: this.truppen.reduce((s, t) => s + (t.wem === 3 - wem && t.weg[t.weg.length - 1].zu === g.id ? t.kraft : 0), 0) }))
+      const gefahr = this.gebiete.filter(g => g.besitzer === wem).map(g => ({ g, n: this.truppen.reduce((s, t) => s + (t.wem && t.wem !== wem && t.weg[t.weg.length - 1].zu === g.id ? t.kraft : 0), 0) }))
         .filter(x => x.n > x.g.zahl * this.abwehr(x.g) && x.n < (x.g.zahl + HILFE) * this.abwehr(x.g))[0];
       if (gefahr) return this.eingreifen('hilfe', gefahr.g.id, wem);
       if (wem === 1 && this.boss && !this.boss.weg && this.eingreifen('bomben', this.boss.ort, 1)) return true;
-      const z = this.gebiete.filter(g => g.besitzer === 3 - wem && g.zahl > 20 && g.nachbarn.some(n => this.gebiete[n.zu].besitzer === wem)).sort((a, b) => b.zahl - a.zahl)[0];
+      const z = this.gebiete.filter(g => g.besitzer && g.besitzer !== wem && g.zahl > 20 && g.nachbarn.some(n => this.gebiete[n.zu].besitzer === wem)).sort((a, b) => b.zahl - a.zahl)[0];
       if (z && this.eingreifen('bomben', z.id, wem)) return true;
       // Im Rückstand nicht sparen: Fallschirmjäger für den Gegenangriff
-      if (this.macht(wem) > this.macht(3 - wem) * 0.75) return false;
+      if (this.macht(wem) > this.gegenmacht(wem) * 0.75) return false;
       const f = this.gebiete.filter(g => g.besitzer === wem && g.nachbarn.some(n => this.gebiete[n.zu].besitzer !== wem)).sort((a, b) => b.zahl - a.zahl)[0];
       return !!f && this.eingreifen('hilfe', f.id, wem);
     }
@@ -545,6 +608,6 @@
       while (this.rest >= SCHRITT) { this.schritt(SCHRITT); this.rest -= SCHRITT; }
     }
   }
-  const api = { FELDZUEGE, feldzug, feldstufe, FORMNAMEN, LAND, erwartet, TURM, MINE, BOSSE, zielFuer, WELT, ARTEN, EINHEIT, EINSATZ, BEFEHL, HILFE, SCHRITT, Spiel, karteBauen, weltBauen, WELTMASS, plan, NEUES, WERKSTATT, MAXSTUFE, preis, lohn, punkt, drin, zufall };
+  const api = { BAU, GENERAL, GENERAELE, REGELN, tagesinsel, FELDZUEGE, feldzug, feldstufe, FORMNAMEN, LAND, erwartet, TURM, MINE, BOSSE, zielFuer, WELT, ARTEN, EINHEIT, EINSATZ, BEFEHL, HILFE, SCHRITT, Spiel, karteBauen, weltBauen, WELTMASS, plan, NEUES, WERKSTATT, MAXSTUFE, preis, lohn, punkt, drin, zufall };
   if (typeof module !== 'undefined') module.exports = api; else root.Regeln = api;
 })(this);

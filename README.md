@@ -18,6 +18,12 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 - Jeder Wisch bleibt bestehen: Das Gebiet schickt laufend weiter, bis man es antippt oder neu wischt. Bei „Hälfte“ bleibt die andere Hälfte als Wache, bei „Alle“ geht alles.
 - Gebäude: Stadt, Kaserne (mehr Nachschub), Burg (hält viel aus), Reiterhof (schnelle Reiter), Panzerwerk (langsame, starke Panzer), Geschützturm (schießt auf Feinde in der Nähe).
 - Wilde Gebiete: Aufzieh-Dinos plündern Nachbarn. Wer sie besiegt, bekommt Truppen und Befehlspunkte.
+- Ausbauen: Eigene Stadt antippen und gegen Soldaten zu Kaserne, Burg oder Geschützturm machen.
+- Generäle: sechs Figuren mit eigener Fähigkeit, freigeschaltet durch Bosse und Feldzüge.
+- Sterne: bis zu drei je Feld. Eroberte Felder lassen sich ohne Risiko wiederholen.
+- Tagesinsel: jeden Tag eine neue Insel mit Sonderregel, ohne Internet.
+- Armeen: zwei, drei oder vier auf der Karte, im Menü einstellbar.
+- Sammlung: Erfolge und neues Aussehen für die eigene Armee.
 - Eingreifen: Bomben auf fremde, Fallschirmjäger in eigene Gebiete. Wer zurückliegt, bekommt Befehlspunkte schneller.
 
 ## Aufbau
@@ -28,9 +34,9 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 - `app/src/main/java/…/MainActivity.java` – Android-Hülle
 
 ## Testen
-    node --test tests/regeln.test.js tests/ziele.test.js
+    node --test tests/regeln.test.js tests/ziele.test.js tests/neues.test.js
     node tests/balance.js      (Schwierigkeit)
-    node tests/ablauf.js, ablauf-ziele.js, ablauf-groessen.js      (Oberfläche in unsichtbarem Edge/Chrome)
+    node tests/ablauf.js, ablauf-ziele.js, ablauf-groessen.js, ablauf-neues.js      (Oberfläche in unsichtbarem Edge/Chrome)
 
 ## Bauen
     pwsh werkzeuge/bauen.ps1      (Tests, APK und AAB nach ausgabe/)

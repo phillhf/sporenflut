@@ -60,6 +60,7 @@
       }
       for (const o of w.gebiete) {
         symbol(o);
+        if (wem(o.id) === 1 && o.id !== w.heimat) { const n = h.sterne(o.id); for (let i = 0; i < 3; i++) { c.fillStyle = i < n ? '#ffd23f' : '#0006'; c.strokeStyle = '#1b1a22'; c.lineWidth = 3; c.beginPath(); Z.stern(o.x - 24 + i * 24, o.y + 34, 12)(c); c.stroke(); c.fill(); } }
         if (angreifbar(o.id)) { // Fähnchen: hier kann man angreifen
           const q = o.y - 8 - puls * 9 - (wem(o.id) || o.ziel === 'boss' ? 74 : 0); c.fillStyle = '#1b1a22'; c.beginPath(); c.arc(o.x, q, 25, 0, 7); c.fill(); c.fillStyle = '#ffd23f'; c.beginPath(); c.arc(o.x, q, 20, 0, 7); c.fill();
           c.save(); c.translate(o.x, q); Z.ZEICHEN[o.ziel](c); c.restore();

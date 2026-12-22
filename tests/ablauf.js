@@ -23,10 +23,10 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
   await js(`e('f3').click()`); await T(300); assert.equal(await js(`return krieg.welt.wem(${nah})`), 2, 'Feld nicht beim Gegner');
   await js(`krieg.start({feld:${nah}})`); await T(300); assert.equal(await ende(1), 'Gewonnen!'); await js(`e('f1').click()`); await T(1100); await foto('2-erobert'); assert.equal(await js(`return krieg.welt.wem(${nah})`), 1);
   // Werkstatt von der Weltkarte aus: kaufen, zu teuer, gesperrt
-  assert.equal(await js(`return krieg.stand.orden`), 39); await js(`e('weltWerkstatt').click()`); await foto('2-werkstatt-anfang');
-  assert.deepEqual(await js(`document.querySelector('#teil-start button').click();return[krieg.stand.orden,krieg.stand.ausbau.start,document.querySelector('#teil-start button').disabled,document.querySelector('#teil-bomben button').textContent]`), [19, 1, true, 'Gesperrt']);
+  assert.equal(await js(`return krieg.stand.orden`), 49); await js(`e('weltWerkstatt').click()`); await foto('2-werkstatt-anfang');
+  assert.deepEqual(await js(`for(let i=0;i<2;i++)document.querySelector('#teil-start button').click();return[krieg.stand.orden,krieg.stand.ausbau.start,document.querySelector('#teil-start button').disabled,document.querySelector('#teil-bomben button').textContent]`), [4, 2, true, 'Gesperrt']);
   await js(`e('werkZurueck').click()`); assert.equal(await js(`return e('welt').hidden`), false);
-  assert.equal(await js(`krieg.start({feld:${nah}});return krieg.spiel.plus.start`), 1); await js(`krieg.weltZeigen()`);
+  assert.equal(await js(`krieg.start({feld:${nah}});return krieg.spiel.plus.start`), 2); await js(`krieg.weltZeigen()`);
   assert.equal(await js(`return zurueckTaste()`), true); assert.equal(await js(`return e('start').hidden`), false);
   await js(`Object.assign(krieg.stand,{orden:480,neu:9});Object.assign(krieg.stand.ausbau,{start:4,wachstum:3,abwehr:2,tempo:40,hilfe:2});e('zuWerkstatt').click()`); await foto('2-werkstatt'); await js(`e('werkZurueck').click()`);
   // Vierte Stufe: nur Fallschirme freigeschaltet
