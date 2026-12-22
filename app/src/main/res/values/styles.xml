@@ -1,0 +1,8 @@
+<resources>
+    <color name="grund">#13211F</color>
+    <style name="Spiel" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/grund</item>
+        <item name="android:statusBarColor">@color/grund</item>
+        <item name="android:navigationBarColor">@color/grund</item>
+    </style>
+</resources>
