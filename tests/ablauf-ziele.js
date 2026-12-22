@@ -18,16 +18,16 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
   await js(`const s=krieg.spiel;s.ziel.route.forEach(i=>Object.assign(s.gebiete[i],{besitzer:1,zahl:20}));while(!s.sieger)s.schritt(1/30);for(let i=0;i<90&&e('fenster').hidden;i++)await T(100)`); assert.equal(await text('fTitel'), 'Gewonnen!');
   await js(`krieg.start({endlos:${nr.boss}})`); await js(`const s=krieg.spiel;while(!s.boss.weg||s.boss.s<0.4)s.schritt(1/30);await T(250)`); assert.match(await text('levelname'), /^Besiege den Riesen/); await foto('z-boss');
   await js(`krieg.spiel.bossTreffen(9999);await T(350)`); await foto('z-boss-tot'); await js(`for(let i=0;i<90&&e('fenster').hidden;i++)await T(100)`); assert.equal(await text('fTitel'), 'Gewonnen!');
-  // Nachschub: über zwei Gebiete bis nach vorn wischen, läuft weiter, Antippen beendet
+  // Dauerroute: über zwei Gebiete bis nach vorn wischen, läuft weiter, Antippen beendet
   const w = await js(`krieg.start({endlos:14});const s=krieg.spiel;s.denken=s.streif=999;s.minen=[];s.gebiete.forEach(g=>{if(g.besitzer===1)g.besitzer=0});
     const a=s.gebiete.reduce((m,g)=>g.y>m.y?g:m),frei=n=>s.gebiete[n.zu].besitzer!==2,b=s.gebiete[a.nachbarn.find(frei).zu],c=s.gebiete[b.nachbarn.find(n=>n.zu!==a.id&&frei(n)).zu];
-    for(const g of[a,b,c])Object.assign(g,{besitzer:1,zahl:15,art:'stadt'});await T(300);e('menge').querySelector('[data-m=route]').click();return[a,b,c].map(g=>({id:g.id,...krieg.ort(g)}))`);
+    for(const g of[a,b,c])Object.assign(g,{besitzer:1,zahl:15,art:'stadt'});await T(300);return[a,b,c].map(g=>({id:g.id,...krieg.ort(g)}))`);
   const routen = () => js(`return[${w[0].id},${w[1].id},${w[2].id}].map(i=>krieg.spiel.gebiete[i].route)`);
   await finger('touchStart', w[0]);
   for (const [p, q] of [[0, 1], [1, 2]]) for (let i = 1; i <= 8; i++) { await finger('touchMove', { x: w[p].x + (w[q].x - w[p].x) * i / 8, y: w[p].y + (w[q].y - w[p].y) * i / 8 }); await T(16); }
   await finger('touchEnd'); await T(1500);
   assert.deepEqual(await routen(), [w[2].id, w[2].id, null]); assert.ok(await js(`return krieg.spiel.truppen.filter(t=>t.wem===1).length`) > 0); await foto('z-nachschub');
-  await js(`e('menge').querySelector('[data-m="0.5"]').click()`); await finger('touchStart', w[0]); await finger('touchEnd'); await T(200);
+  await finger('touchStart', w[0]); await finger('touchEnd'); await T(200);
   assert.deepEqual(await routen(), [null, w[2].id, null], 'Antippen beendet Route nicht');
   // Hauptstadt mit Roboter; Turm in Aktion
   await js(`krieg.welt.w.gebiete.forEach(g=>{if(g.id!==krieg.welt.w.haupt)krieg.stand.welt[g.id]=1});krieg.start({feld:krieg.welt.w.haupt})`); await T(700); await foto('z-finale');

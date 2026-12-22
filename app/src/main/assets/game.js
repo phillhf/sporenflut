@@ -35,7 +35,7 @@
   // ---------- Leinwände ----------
   let B = 0, H = 0, dpr = 1, M = 1, OX = 0, OY = 0, meer = null, land = null, deko = null, schmutzig = true, bilder = {}, pfade = [];
   let spiel = null, demo = null, mission = null, aufWelt = false, laeuft = false, wahl = new Set(), anker = -1, finger = null, zeiger = null, ziel = -1, modus = null;
-  let teile = [], wellen = [], wache = [], uhr = 0, ende = 0, gesendet = 0, wackel = 0, hinweisBis = 0, folgt = [], nachschub = false, griffAb = null, erklaert = {}, schussTakt = 0, schuesse = [];
+  let teile = [], wellen = [], wache = [], uhr = 0, ende = 0, gesendet = 0, wackel = 0, hinweisBis = 0, folgt = [], griffAb = null, erklaert = {}, schussTakt = 0, schuesse = [];
 
   function leinwand(b, h) { const l = document.createElement('canvas'); l.width = Math.max(1, Math.ceil(b)); l.height = Math.max(1, Math.ceil(h)); return l; }
   const PHASEN = [0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7];
@@ -121,7 +121,7 @@
       if (modus && sp.darf(modus, g.id, 1)) { c.strokeStyle = 'rgba(255,255,255,' + (0.6 + Math.sin(uhr * 7) * 0.35) + ')'; c.lineWidth = 11; c.stroke(pfade[g.id]); }
       if (wahl.has(g.id)) { c.strokeStyle = '#fff'; c.lineWidth = 9; c.stroke(pfade[g.id]); }
     }
-    for (const g of sp.gebiete) { // Nachschubrouten: wandernde Pfeile vom Gebiet bis zum Ziel
+    for (const g of sp.gebiete) { // Dauerrouten: wandernde Pfeile vom Gebiet bis zum Ziel
       if (g.route === null || g.besitzer !== 1) continue;
       for (const s of sp.weg(g.id, g.route) || []) {
         const k = sp.kanten[s.kante], vor = s.zu === k.b, n = Math.max(2, Math.round(k.laenge / 52));
@@ -291,11 +291,10 @@
     GRIFFE.forEach(w => { const geht = b >= R.EINSATZ[w].preis; if (!geht && modus === w) modus = null; $(w).setAttribute('aria-disabled', !geht); $(w).setAttribute('aria-pressed', modus === w); });
     if (uhr <= hinweisBis || modus) return;
     if (folgt.length) return sagen(folgt.shift(), 6);
-    if (!stand.routeErklaert && g[1] > 2) { stand.routeErklaert = true; sichern(); return sagen('Tipp: Wähle unten „Nachschub“ und wische nach vorn. Deine Truppen marschieren dann von allein weiter.', 8); }
     if (!gesendet) $('hinweis').textContent = 'Wische von deinem Gebiet in ein Nachbargebiet.';
     else if (!erklaert.griff && spiel.frei.bomben && b >= R.EINSATZ.bomben.preis && uhr > 12) { erklaert.griff = 1; sagen('Du kannst eingreifen: Tippe unten auf Bomben oder Fallschirme.', 5); } else $('hinweis').textContent = '';
   }
-  function leeren() { teile = []; wellen = []; wache = []; schuesse = []; folgt = []; nachschub = false; mengeZeigen(); wahl.clear(); zeiger = null; ziel = -1; modus = null; ende = 0; wackel = 0; }
+  function leeren() { teile = []; wellen = []; wache = []; schuesse = []; folgt = []; wahl.clear(); zeiger = null; ziel = -1; modus = null; ende = 0; wackel = 0; }
   function neueDemo() {
     demo = new R.Spiel(1 + Math.floor(Math.random() * 60)); let takt = 1; const alt = demo.lauf;
     demo.lauf = function (dt) { alt.call(this, dt); if ((takt -= dt) <= 0) { takt = 1.8; this.kiZug(1, 1.2); this.kiEingriff(1); } };
@@ -434,15 +433,18 @@
     if (spiel && laeuft) {
       if (griffAb.weit < 14) { // nur angetippt: Route beenden
         const k = [...wahl][0];
-        if (k !== undefined && spiel.routeEnde(k)) { sagen('Nachschub beendet.', 2); klang([392, 294], 0.03); } else if (nachschub) sagen('Wische von einem deiner Gebiete dorthin, wo der Nachschub hin soll.', 4);
+        if (k !== undefined && spiel.routeEnde(k)) { sagen('Route beendet.', 2); klang([392, 294], 0.03); }
         wahl.clear(); ziel = -1; return;
       }
       bewegt(e); let ok = false;
-      if (nachschub) {
-        if (ziel >= 0) wahl.forEach(id => { if (id !== ziel && spiel.routeLegen(id, ziel, 1)) ok = true; });
-        if (ok) { gesendet++; klang([523, 659], 0.04); sagen('Nachschub läuft. Tippe das Startgebiet an, um ihn zu beenden.', 3); }
-      } else if (ziel >= 0) wahl.forEach(id => { if (id !== ziel && spiel.senden(id, ziel, stand.menge, 1)) ok = true; });
-      if (ok && !nachschub) { gesendet++; klang([523], 0.03); if (gesendet === 1) sagen('Gut so! Du eroberst ein Gebiet, wenn mehr Truppen ankommen, als dort stehen.', 5); }
+      if (ziel >= 0) wahl.forEach(id => { if (id !== ziel && spiel.routeLegen(id, ziel, stand.menge, 1)) ok = true; });
+      if (ok) {
+        gesendet++; klang([523], 0.03);
+        if (gesendet === 1 && stand.gespielt < 3) { // nur in den ersten drei Missionen erklären
+          stand.gespielt++; sichern(); sagen('Gut so! Die Truppen gehen jetzt immer dorthin. Tippe das Startgebiet an, um das zu beenden.', 6);
+          folgt.push('Du eroberst ein Gebiet, wenn mehr Truppen ankommen, als dort stehen.');
+        }
+      }
     }
     wahl.clear(); ziel = -1;
   });
@@ -453,9 +455,9 @@
     else { modus = modus === w ? null : w; erklaert.griff = 1; sagen(modus ? (w === 'bomben' ? 'Tippe auf ein fremdes Gebiet.' : 'Tippe auf eins deiner Gebiete.') : '', 0); }
     lage();
   }; });
-  function mengeZeigen() { document.querySelectorAll('#menge button').forEach(b => b.setAttribute('aria-pressed', b.dataset.m === 'route' ? nachschub : !nachschub && +b.dataset.m === stand.menge)); }
+  function mengeZeigen() { document.querySelectorAll('#menge button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.m === stand.menge)); }
   document.querySelectorAll('#menge button').forEach(b => { b.onclick = () => {
-    nachschub = b.dataset.m === 'route'; if (!nachschub) { stand.menge = +b.dataset.m; sichern(); } else if (laeuft) sagen('Wische über deine Gebiete nach vorn. Sie schicken dann laufend Truppen.', 4);
+    stand.menge = +b.dataset.m; sichern();
     mengeZeigen();
   }; });
   const seite = rot => { stand.rot = rot; sichern(); Z.farbe(rot); seiteZeigen(); neueDemo(); };
