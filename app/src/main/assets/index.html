@@ -41,12 +41,13 @@ p{margin:0}
 #befehl i{display:block;height:100%;width:0;background:var(--gold)}
 .griff{min-height:76px;padding:4px;font-size:14px;line-height:1.15;box-shadow:inset 0 -5px 0 #0004}
 .griff svg{display:block;margin:0 auto 2px;width:36px;height:36px}
-#unten.ohne{grid-template-columns:1fr}#unten.ohne #befehl{display:none}#unten.ohne #menge{flex-direction:row}#unten.ohne #menge button{min-height:52px}
+#unten.ohne{grid-template-columns:1fr}#unten.ohne #befehl{display:none}#menge [data-m=route]{grid-column:1/-1}#unten.ohne #menge{grid-template-columns:1fr 1fr 1.3fr}#unten.ohne #menge [data-m=route]{grid-column:auto}#unten.ohne #menge button{min-height:52px}
 .griff[aria-disabled=true]{opacity:.45}
 .griff[aria-pressed=true]{background:var(--gold);color:var(--dunkel)}
-#menge{display:flex;flex-direction:column;background:var(--tafel);border-radius:14px;padding:4px}
-#menge button{flex:1;background:none;padding:0 6px;min-height:34px;border-radius:10px;color:var(--matt)}
+#menge{display:grid;grid-template-columns:1fr 1fr;background:var(--tafel);border-radius:14px;padding:4px}
+#menge button{background:none;padding:0 2px;min-height:34px;border-radius:10px;color:var(--matt)}
 #menge button[aria-pressed=true]{background:var(--licht);color:var(--tafel)}
+@media(max-width:380px){#unten{grid-template-columns:80px 1fr 80px;gap:8px 6px}.griff{font-size:12.5px}#menge button{font-size:15px}}
 #welt{pointer-events:none;padding:0}
 #welt>*{position:absolute;pointer-events:auto;max-width:none}
 #weltkopf{left:0;right:0;top:0;height:74px;padding:10px 14px;display:flex;gap:14px;align-items:center;background:var(--tafel)}
@@ -81,7 +82,7 @@ p{margin:0}
   <p id="hinweis"></p>
   <div id="unten"><div id="befehl"><i></i></div>
     <button class="griff" id="bomben"><svg viewBox="0 0 36 36"><circle cx="16" cy="22" r="11" fill="#15141b"/><path d="M22 13l4-4" stroke="#15141b" stroke-width="5"/><path d="M26 9q3-5 7-2" stroke="#e8a33a" stroke-width="2.5" fill="none"/><circle cx="33" cy="7" r="2.6" fill="#ff5a36"/><path d="M10 20q1-5 5-6" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>Bomben</button>
-    <div id="menge"><button data-m="0.5">Hälfte</button><button data-m="1">Alle</button></div>
+    <div id="menge"><button data-m="0.5">Hälfte</button><button data-m="1">Alle</button><button data-m="route">Nachschub</button></div>
     <button class="griff" id="hilfe"><svg viewBox="0 0 36 36"><path d="M3 17C4 1 32 1 33 17q-5-4-10 0-5-4-10 0-5-4-10 0z" fill="#fff" stroke="#15141b" stroke-width="2"/><path d="M4 17l13 13M32 17L19 30M13 17l4 12M23 17l-4 12" stroke="#15141b" stroke-width="1.6"/><rect x="13" y="26" width="10" height="9" rx="2" fill="#c98a4b" stroke="#15141b" stroke-width="2"/></svg>Fallschirme</button></div>
 </div>
 <main id="start" class="schirm">

@@ -15,6 +15,7 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 - Neue Gebäude und Fähigkeiten kommen nach und nach dazu. Nach Niederlagen lässt der Gegner nach.
 - Vom eigenen Gebiet in ein Nachbargebiet wischen: Truppen greifen an oder verstärken.
 - Über mehrere eigene Gebäude wischen: Sie schicken gemeinsam.
+- Nachschub: Mit diesem Knopf legt derselbe Wisch eine Dauerroute an. Die Gebiete schicken laufend Truppen ans Ziel und behalten eine kleine Wache. Antippen beendet die Route.
 - Gebäude: Stadt, Kaserne (mehr Nachschub), Burg (hält viel aus), Reiterhof (schnelle Reiter), Panzerwerk (langsame, starke Panzer), Geschützturm (schießt auf Feinde in der Nähe).
 - Wilde Gebiete: Aufzieh-Dinos plündern Nachbarn. Wer sie besiegt, bekommt Truppen und Befehlspunkte.
 - Eingreifen: Bomben auf fremde, Fallschirmjäger in eigene Gebiete. Wer zurückliegt, bekommt Befehlspunkte schneller.

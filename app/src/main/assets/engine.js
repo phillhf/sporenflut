@@ -16,7 +16,7 @@
   const AUSSTOSS = 8; // Kampfkraft pro Sekunde, die aus einem Gebiet marschiert
   // Eingreifen: gemeinsamer Vorrat an Befehlspunkten. Wer zurückliegt, bekommt sie schneller.
   const EINSATZ = { bomben: { preis: 60, dauer: 1.7 }, hilfe: { preis: 45, dauer: 1.3 } };
-  const BEFEHL = { max: 100, start: 45, takt: 2.2, aufholen: 8, beute: 40, notruf: 0.45 }, HILFE = 18, BEUTE = 8, STREIFZUG = 20;
+  const BEFEHL = { max: 100, start: 45, takt: 2.2, aufholen: 8, beute: 40, notruf: 0.45 }, HILFE = 18, BEUTE = 8, STREIFZUG = 20, WACHE = 5; // WACHE bleibt bei Nachschubrouten zurück
   const TURM = { weit: 215, takt: 0.8 }, MINE = { weit: 78, zurueck: 25 };
   const BOSSE = { robo: { name: 'Riesenroboter', tempo: 46 }, rex: { name: 'Riesendino', tempo: 60 } };
 
@@ -238,7 +238,7 @@
         const p = { x: o.x + (rnd() - 0.5) * 260, y: o.y + (rnd() - 0.5) * 230 };
         if (Math.hypot((p.x - o.x) / 62, (p.y - o.y + 8) / 56) > 1 && drin(p, o.form) && o.form.every(f => abstand(f, p) > 24) && o.plaetze.every(f => abstand(f, p) > 22)) o.plaetze.push(p);
       }
-      Object.assign(o, { auftrag: null, takt: 0, blitz: 0 });
+      Object.assign(o, { auftrag: null, route: null, takt: 0, blitz: 0 });
     });
     return { nr, form, land: (p && p.land) || LAND[Math.floor(rnd() * 8)][0], gebiete: g, kanten: k.kanten, kueste: k.kueste, minen, ziel: { art: ziel, id: ziel === 'haupt' || ziel === 'boss' ? oben.id : ziel === 'konvoi' ? route[route.length - 1] : unten.id, route } };
   }
@@ -325,6 +325,14 @@
       g.auftrag = { weg, menge }; g.reihe = 0;
       return true;
     }
+    // Nachschub: Das Gebiet schickt dauerhaft alles über seiner Wache weiter, bis die Route endet oder es verloren geht
+    routeLegen(von, nach, wem) {
+      const g = this.gebiete[von]; if (g.besitzer !== wem || this.sieger || !this.weg(von, nach)) return false;
+      g.route = nach;
+      for (let z = nach, n = 0; this.gebiete[z].route !== null && n < 40; n++) { const w = this.gebiete[z].route; if (w === von) { this.gebiete[z].route = null; break; } z = w; } // nie im Kreis
+      return true;
+    }
+    routeEnde(von) { const g = this.gebiete[von]; if (g.route === null) return false; g.route = null; if (g.auftrag && g.auftrag.route) g.auftrag = null; return true; }
     // Eingreifen: Bomben treffen jedes Gebiet, das einem nicht gehört. Fallschirmjäger landen nur im eigenen.
     darf(was, ziel, wem) { const g = this.gebiete[ziel]; return !!g && (wem === 1 ? this.frei[was] : this.ki.befehl > 0) && !this.sieger && this.befehl[wem] >= EINSATZ[was].preis && (was === 'hilfe') === (g.besitzer === wem); }
     eingreifen(was, ziel, wem) {
@@ -428,6 +436,9 @@
         g.blitz = Math.max(0, g.blitz - dt * 3);
         const max = ARTEN[g.art].max;
         if (g.besitzer && g.zahl < max) g.zahl = Math.min(max, g.zahl + this.wachstum(g) * dt);
+        if (g.route !== null && !g.auftrag && g.zahl >= WACHE + 4) {
+          const weg = this.weg(g.id, g.route); if (weg) { g.auftrag = { weg, menge: Math.floor(g.zahl) - WACHE, route: true }; g.reihe = g.reihe || 0; }
+        }
         if (!g.auftrag) continue;
         g.takt += dt * AUSSTOSS;
         while (g.auftrag) {
@@ -477,7 +488,7 @@
     }
     erobern(g, wem, rest) {
       const vorher = g.besitzer, wild = g.art === 'wild';
-      g.besitzer = wem; g.zahl = Math.max(1, rest || 0); g.auftrag = null; g.takt = 0;
+      g.besitzer = wem; g.zahl = Math.max(1, rest || 0); g.auftrag = null; g.route = null; g.takt = 0;
       if (wild) { g.art = 'stadt'; g.zahl += BEUTE; this.befehl[wem] = Math.min(BEFEHL.max, this.befehl[wem] + BEFEHL.beute); }
       this.ereignisse.push({ typ: 'erobert', ziel: g.id, wem, vorher, wild });
     }
@@ -534,6 +545,6 @@
       while (this.rest >= SCHRITT) { this.schritt(SCHRITT); this.rest -= SCHRITT; }
     }
   }
-  const api = { FELDZUEGE, feldzug, feldstufe, FORMNAMEN, LAND, erwartet, TURM, MINE, BOSSE, zielFuer, WELT, ARTEN, EINHEIT, EINSATZ, BEFEHL, HILFE, SCHRITT, Spiel, karteBauen, weltBauen, WELTMASS, plan, NEUES, WERKSTATT, MAXSTUFE, preis, lohn, punkt, drin, zufall };
+  const api = { WACHE, FELDZUEGE, feldzug, feldstufe, FORMNAMEN, LAND, erwartet, TURM, MINE, BOSSE, zielFuer, WELT, ARTEN, EINHEIT, EINSATZ, BEFEHL, HILFE, SCHRITT, Spiel, karteBauen, weltBauen, WELTMASS, plan, NEUES, WERKSTATT, MAXSTUFE, preis, lohn, punkt, drin, zufall };
   if (typeof module !== 'undefined') module.exports = api; else root.Regeln = api;
 })(this);

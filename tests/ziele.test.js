@@ -50,3 +50,17 @@ test('Truppen gehen um eine Mine herum, wenn der Umweg kurz und eigenes Land ist
   let ja = 0; for (let nr = 1; nr <= 10; nr++) { const s = mission('alles', 12, nr); s.gebiete.forEach(g => { g.besitzer = 1; }); for (const k of s.kanten) { s.minen = []; assert.equal(s.weg(k.a, k.b).length, 1); s.minen = [{ kante: k.id, rest: 0 }]; if (s.weg(k.a, k.b).length > 1) ja++; } } assert.ok(ja > 0);
 });
 test('Boss-Siege bringen mehr Orden', () => { assert.ok(R.lohn(10, true, 'boss') > R.lohn(10, true, 'halten')); assert.equal(R.lohn(10, false, 'boss'), R.lohn(10, false)); });
+test('Nachschub: läuft dauerhaft über mehrere Gebiete, lässt eine Wache da, endet auf Wunsch oder mit dem Verlust', () => {
+  const s = mission('alles'), g = s.gebiete.find(g => g.besitzer === 1), n = s.gebiete[g.nachbarn[0].zu], z = s.gebiete[n.nachbarn.find(x => x.zu !== g.id && !g.nachbarn.some(y => y.zu === x.zu)).zu];
+  s.gebiete.forEach(x => { x.art = 'stadt'; }); for (const x of [g, n, z]) nimm(s, x.id, 1, 10);
+  assert.equal(s.routeLegen(s.gebiete.find(x => x.besitzer === 2).id, g.id, 1), false);
+  assert.ok(s.routeLegen(g.id, z.id, 1)); laufe(s, 60); assert.ok(z.zahl > 30, 'angekommen: ' + z.zahl); assert.ok(g.zahl >= R.WACHE - 1 && g.zahl < 12, 'Wache ' + g.zahl);
+  assert.ok(s.routeLegen(z.id, g.id, 1)); assert.equal(g.route, null); assert.equal(z.route, g.id);
+  assert.ok(s.routeEnde(z.id)); assert.equal(s.routeEnde(z.id), false); laufe(s, 20); const h = g.zahl; laufe(s, 5); assert.ok(g.zahl >= h);
+  s.routeLegen(g.id, z.id, 1); s.erobern(g, 2, 5); assert.equal(g.route, null);
+});
+test('Nachschub: drei Gebiete im Kreis lösen sich auf', () => {
+  const s = mission('alles'); s.gebiete.forEach(g => { g.besitzer = 1; }); const [a, b] = s.gebiete[0].nachbarn.map(n => n.zu);
+  s.routeLegen(0, a, 1); s.routeLegen(a, b, 1); s.routeLegen(b, 0, 1);
+  let z = 0, n = 0; while (s.gebiete[z].route !== null && n++ < 9) z = s.gebiete[z].route; assert.ok(n < 4);
+});
