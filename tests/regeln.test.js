@@ -88,3 +88,14 @@ test('Was noch nicht freigeschaltet ist, geht nicht', () => {
   const s = new R.Spiel(5, R.plan(1)), g = s.gebiete.find(g => g.besitzer === 1), f = s.gebiete.find(g => g.besitzer === 2); s.befehl = [0, 100, 100];
   assert.equal(s.eingreifen('hilfe', g.id, 1), false); assert.equal(s.eingreifen('bomben', f.id, 1), false); assert.equal(s.eingreifen('bomben', g.id, 2), false);
 });
+test('Werkstatt: jede Verbesserung wirkt, nur für den Spieler, und wird teurer', () => {
+  const neu = a => { const s = new R.Spiel(5, undefined, a); s.denken = s.streif = 1e9; s.notruf = [0, true, true]; return s; }, voll = Object.fromEntries(Object.keys(R.WERKSTATT).map(w => [w, R.MAXSTUFE])), a = neu(), b = neu(voll);
+  const mein = s => s.gebiete.filter(g => g.besitzer === 1).sort((x, y) => y.zahl - x.zahl)[0], sein = s => s.gebiete.find(g => g.besitzer === 2);
+  assert.equal(mein(b).zahl - mein(a).zahl, 20); assert.ok(b.wachstum(mein(b)) > a.wachstum(mein(a)) * 1.5); assert.ok(b.abwehr(mein(b)) > a.abwehr(mein(a)) * 1.5);
+  assert.equal(b.wachstum(sein(b)), a.wachstum(sein(a))); assert.equal(b.abwehr(sein(b)), a.abwehr(sein(a)));
+  const rest = (s, was) => { const g = was === 'hilfe' ? mein(s) : sein(s); s.wachstum = () => 0; g.zahl = 40; s.befehl[1] = 100; s.eingreifen(was, g.id, 1); laufe(s, 2); return g.zahl; };
+  assert.equal(rest(b, 'hilfe') - rest(a, 'hilfe'), 20); assert.ok(rest(b, 'bomben') < rest(a, 'bomben') - 10);
+  b.macht = a.macht = () => 10; assert.ok(b.befehlTempo(1) > a.befehlTempo(1) * 1.7); assert.equal(b.befehlTempo(2), a.befehlTempo(2));
+  const weg = s => { const g = mein(s), n = g.nachbarn[0].zu; g.zahl = 20; s.gebiete[n].zahl = 0; s.gebiete[n].besitzer = 0; const t = s.zeit; s.senden(g.id, n, 1, 1); while (s.gebiete[n].besitzer !== 1) s.schritt(R.SCHRITT); return s.zeit - t; }; assert.ok(weg(neu({ tempo: 10 })) < weg(neu()) * 0.8);
+  for (let n = 0; n < R.MAXSTUFE; n++) assert.ok(R.preis(n + 1) > R.preis(n)); assert.ok(R.lohn(1, true) >= R.preis(0)); assert.ok(R.lohn(5, false) > 0 && R.lohn(5, false) < R.lohn(5, true));
+});

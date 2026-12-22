@@ -18,9 +18,17 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
   await tippen(await feldOrt(nah)); assert.equal(await js(`return e('angriff').hidden`), false); await foto('2-feld-gewaehlt');
   await js(`e('angriff').click()`); await T(900); await foto('2-mission1'); assert.deepEqual(await js(`return[e('bomben').hidden,e('hilfe').hidden]`), [true, true]);
   const ende = (w, warte) => js(`const s=krieg.spiel;s.truppen=[];s.einsaetze=[];s.gebiete.forEach(g=>{if(g.besitzer===3-${w}){g.besitzer=${w};g.auftrag=null}});await T(${warte || 1900});return e('fTitel').textContent`);
-  assert.equal(await ende(2), 'Verloren'); await js(`e('f2').click()`); await T(300); assert.equal(await js(`return krieg.welt.wem(${nah})`), 2, 'Feld nicht beim Gegner');
+  assert.equal(await ende(2), 'Verloren'); assert.equal(await js(`return krieg.stand.orden`), 7);
+  await js(`e('f2').click()`); assert.equal(await js(`return e('werkstatt').hidden`), false); assert.equal(await js(`return zurueckTaste()`), true); assert.equal(await js(`return e('fenster').hidden`), false);
+  await js(`e('f3').click()`); await T(300); assert.equal(await js(`return krieg.welt.wem(${nah})`), 2, 'Feld nicht beim Gegner');
   await js(`krieg.start({feld:${nah}})`); await T(300); assert.equal(await ende(1), 'Gewonnen!'); await js(`e('f1').click()`); await T(1100); await foto('2-erobert'); assert.equal(await js(`return krieg.welt.wem(${nah})`), 1);
+  // Werkstatt von der Weltkarte aus: kaufen, zu teuer, gesperrt
+  assert.equal(await js(`return krieg.stand.orden`), 33); await js(`e('weltWerkstatt').click()`); await foto('2-werkstatt-anfang');
+  assert.deepEqual(await js(`document.querySelector('#teil-start button').click();return[krieg.stand.orden,krieg.stand.ausbau.start,document.querySelector('#teil-start button').disabled,document.querySelector('#teil-bomben button').textContent]`), [13, 1, true, 'Gesperrt']);
+  await js(`e('werkZurueck').click()`); assert.equal(await js(`return e('welt').hidden`), false);
+  assert.equal(await js(`krieg.start({feld:${nah}});return krieg.spiel.plus.start`), 2); await js(`krieg.weltZeigen()`);
   assert.equal(await js(`return zurueckTaste()`), true); assert.equal(await js(`return e('start').hidden`), false);
+  await js(`Object.assign(krieg.stand,{orden:480,neu:9});Object.assign(krieg.stand.ausbau,{start:4,wachstum:3,abwehr:2,tempo:10,hilfe:2});e('zuWerkstatt').click()`); await foto('2-werkstatt'); await js(`e('werkZurueck').click()`);
   // Vierte Stufe: nur Fallschirme freigeschaltet
   await js(`krieg.start({endlos:4})`); await T(500); assert.deepEqual(await js(`return[e('bomben').hidden,e('hilfe').hidden]`), [true, false]); await foto('2-stufe4');
   await js(`krieg.start({endlos:20})`); await T(1200); await foto('3-anfang');
@@ -55,7 +63,7 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
   await js(`e('datenschutz').click()`); assert.deepEqual(await js(`return[e('fTitel').textContent,e('f2').hidden]`), ['Datenschutz', true]); await js(`e('f1').click()`); assert.equal(await js(`return zurueckTaste()`), false);
   // Auf kleinen und breiten Geräten muss jedes Gebiet frei liegen
   for (const [w, h] of [[320, 560], [412, 915], [800, 1200]]) {
-    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await js(`krieg.weltZeigen();await T(200)`); await foto(`w-${w}`); await js(`krieg.start({endlos:20});await T(300)`); await foto(`g-${w}`);
+    await cdp('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: true }); await js(`krieg.weltZeigen();await T(200)`); await foto(`w-${w}`); await js(`e('weltWerkstatt').click()`); await foto(`k-${w}`); assert.ok(await js(`const b=[...document.querySelectorAll('.teil button')];return b.every(x=>x.getBoundingClientRect().right<=innerWidth)`)); await js(`e('werkZurueck').click()`); await js(`krieg.start({endlos:20});await T(300)`); await foto(`g-${w}`);
     assert.ok(await js(`const u=e('unten').getBoundingClientRect().top;const r=krieg.spiel.gebiete.map(k=>krieg.ort(k)).every(q=>q.x>10&&q.x<innerWidth-10&&q.y>75&&q.y<u-8);zurueckTaste();return r`), 'verdeckt bei ' + w + 'x' + h);
   }
   assert.deepEqual(fehler, []); console.log('Alles in Ordnung');

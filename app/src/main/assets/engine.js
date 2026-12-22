@@ -134,10 +134,12 @@
   const NEUES = { 3: ['kaserne', 'Neu: Kasernen bilden Soldaten schneller aus.'], 4: ['hilfe', 'Neu: Fallschirme. Schick Verstärkung in eins deiner Gebiete, wenn es eng wird.'], 5: ['burg', 'Neu: Burgen halten viel mehr aus.'], 6: ['wild', 'Neu: Auf wilden Gebieten leben Dinos. Wer sie besiegt, bekommt Beute.'], 7: ['bomben', 'Neu: Bomben. Triff ein Gebiet, das zu stark für dich ist.'], 9: ['stall', 'Neu: Der Reiterhof schickt schnelle Reiter.'], 11: ['werk', 'Neu: Das Panzerwerk baut langsame, starke Panzer.'], 13: ['gegner', 'Ab jetzt greift auch der Gegner mit Bomben und Fallschirmen ein.'] };
   function plan(stufe, pech, finale) {
     const s = Math.max(1, stufe), da = w => Object.keys(NEUES).some(n => n <= s && NEUES[n][0] === w), t = Math.min(1, (s - 1) / 32), mehr = Math.log2(1 + Math.max(0, s - 33) / 20), mild = Math.pow(0.85, Math.min(5, pech || 0));
+    // Ab Stufe 11 rüstet auch der Gegner auf, damit die Werkstatt nötig bleibt
+    const x = Math.max(0, s - 10), auf = (Math.min(1, x / 21) + 0.6 * Math.log2(1 + Math.max(0, x - 21) / 20)) * mild;
     return {
       stufe: s, gross: Math.min(17, 5 + Math.round((s - 1) * 0.5)), neu: NEUES[s] ? NEUES[s][1] : '', bomben: da('bomben'), hilfe: da('hilfe'), finale: !!finale,
       arten: ['wild', 'werk', 'kaserne', 'burg', 'stall', 'wild', 'burg'].filter(da),
-      ki: { pause: (7 - 4.6 * t) / mild / (1 + 0.15 * mehr), wachstum: (0.4 + 0.5 * t + 0.12 * mehr) * mild, reserve: 1.8 - 0.55 * t, befehl: da('gegner') ? 0.12 + 0.25 * t : 0, warte: 14 - 10 * t }
+      ki: { pause: (7 - 4.6 * t) / mild / (1 + 0.15 * mehr), wachstum: (0.4 + 0.5 * t + 0.12 * mehr) * mild + 0.4 * auf, abwehr: 1 + 0.4 * auf, start: 12 * auf, reserve: 1.8 - 0.55 * t, befehl: da('gegner') ? 0.12 + 0.25 * t : 0, warte: 14 - 10 * t }
     };
   }
   function karteBauen(nr, p) {
@@ -169,21 +171,37 @@
     return { nr, gebiete: g, kanten: k.kanten, kueste: k.kueste };
   }
 
+  // ---------- Werkstatt ----------
+  // je = Wirkung pro Stufe; ab = Missionsstufe, ab der man es verbessern kann
+  const WERKSTATT = {
+    start: { name: 'Startarmee', je: 2, text: n => `Du beginnst mit ${n} Soldaten mehr` },
+    wachstum: { name: 'Ausbildung', je: 6, text: n => `Truppen wachsen ${n} % schneller nach` },
+    abwehr: { name: 'Verteidigung', je: 6, text: n => `Deine Gebiete halten ${n} % mehr aus` },
+    tempo: { name: 'Marschtempo', je: 5, text: n => `Einheiten laufen ${n} % schneller` },
+    hilfe: { name: 'Fallschirmjäger', je: 2, ab: 4, text: n => `Es landen ${HILFE + n} Soldaten` },
+    bomben: { name: 'Bomben', je: 4, ab: 7, text: n => `Bomben zerstören ${45 + n} % der Truppen` },
+    funk: { name: 'Funkgerät', je: 8, ab: 4, text: n => `Befehlspunkte füllen sich ${n} % schneller` }
+  };
+  const MAXSTUFE = 10, preis = n => Math.round(20 * Math.pow(1.35, n) / 5) * 5;
+  const lohn = (stufe, sieg) => Math.round((20 + stufe * 6) * (sieg ? 1 : 0.25));
+
   // ---------- Schlacht ----------
   class Spiel {
-    constructor(nr, p) { // p = plan(...); ohne Plan ist alles freigeschaltet
+    constructor(nr, p, ausbau) { // p = plan(...); ohne Plan ist alles freigeschaltet. ausbau = Stufen aus der Werkstatt
+      this.plus = {}; for (const w in WERKSTATT) this.plus[w] = WERKSTATT[w].je * ((ausbau && ausbau[w]) || 0);
       Object.assign(this, karteBauen(nr, p)); this.frei = { bomben: !p || p.bomben, hilfe: !p || p.hilfe };
-      this.ki = Object.assign({ pause: 2.6, wachstum: 0.9, reserve: 1.25, befehl: 0.35, warte: 3 }, p && p.ki);
+      this.ki = Object.assign({ pause: 2.6, wachstum: 0.9, reserve: 1.25, befehl: 0.35, warte: 3, abwehr: 1, start: 0 }, p && p.ki);
+      for (const [w, n] of [[1, this.plus.start], [2, Math.round(this.ki.start)]]) this.gebiete.filter(g => g.besitzer === w).sort((a, b) => b.zahl - a.zahl)[0].zahl += n;
       this.truppen = []; this.einsaetze = []; this.befehl = [0, BEFEHL.start, 20];
       this.zeit = 0; this.rest = 0; this.sieger = 0; this.ereignisse = []; this.streif = STREIFZUG;
       this.rnd = zufall(nr * 31 + 7); this.denken = this.ki.warte; this.notruf = [];
     }
-    abwehr(g) { return ARTEN[g.art].abwehr; }
-    wachstum(g) { return g.besitzer ? ARTEN[g.art].wachstum * (g.besitzer === 2 ? this.ki.wachstum : 1) : 0; }
+    abwehr(g) { return ARTEN[g.art].abwehr * (g.besitzer === 1 ? 1 + this.plus.abwehr / 100 : g.besitzer ? this.ki.abwehr : 1); }
+    wachstum(g) { return g.besitzer ? ARTEN[g.art].wachstum * (g.besitzer === 2 ? this.ki.wachstum : 1 + this.plus.wachstum / 100) : 0; }
     macht(wem) { return this.gebiete.reduce((s, g) => s + (g.besitzer === wem ? g.zahl + 5 : 0), 0) + this.truppen.reduce((s, t) => s + (t.wem === wem ? t.kraft : 0), 0); }
     befehlTempo(wem) {
       const ich = this.macht(wem), er = this.macht(3 - wem);
-      return BEFEHL.takt * (1 + BEFEHL.aufholen * Math.max(0, (er - ich) / (er + ich || 1))) * (wem === 2 ? this.ki.befehl : 1);
+      return BEFEHL.takt * (1 + BEFEHL.aufholen * Math.max(0, (er - ich) / (er + ich || 1))) * (wem === 2 ? this.ki.befehl : 1 + this.plus.funk / 100);
     }
     weg(von, nach) { // kürzester Weg; unterwegs nur durch eigenes Land
       if (von === nach) return null;
@@ -241,12 +259,12 @@
       return true;
     }
     wirken(e) {
-      const g = this.gebiete[e.ziel];
+      const g = this.gebiete[e.ziel], jaeger = HILFE + (e.wem === 1 ? this.plus.hilfe : 0);
       if (e.was === 'hilfe') {
-        if (g.besitzer === e.wem) g.zahl += HILFE;
-        else { g.zahl -= HILFE / this.abwehr(g); if (g.zahl < 0) this.erobern(g, e.wem, -g.zahl * this.abwehr(g)); } // Gebiet ging inzwischen verloren: Sie kämpfen darum
+        if (g.besitzer === e.wem) g.zahl += jaeger;
+        else { g.zahl -= jaeger / this.abwehr(g); if (g.zahl < 0) this.erobern(g, e.wem, -g.zahl * this.abwehr(g)); } // Gebiet ging inzwischen verloren: Sie kämpfen darum
       } else if (g.besitzer !== e.wem) {
-        g.zahl = Math.max(0, g.zahl * 0.55 - 3); g.blitz = 1;
+        g.zahl = Math.max(0, g.zahl * (0.55 - (e.wem === 1 ? this.plus.bomben / 100 : 0)) - 3); g.blitz = 1;
         for (const t of this.truppen) if (t.wem !== e.wem && drin(this.ort(t), g.form)) { t.tot = true; this.ereignisse.push({ typ: 'gefallen', ...this.ort(t), wem: t.wem, art: t.art }); }
         this.truppen = this.truppen.filter(t => !t.tot);
       }
@@ -289,7 +307,7 @@
       const jeKante = new Map();
       for (const t of this.truppen) {
         const st = t.weg[t.i], ka = this.kanten[st.kante];
-        t.s += EINHEIT[t.art].tempo * dt / ka.laenge;
+        t.s += EINHEIT[t.art].tempo * (t.wem === 1 ? 1 + this.plus.tempo / 100 : 1) * dt / ka.laenge;
         if (t.s >= 1) { this.ankunft(t, st.zu); if (t.tot) continue; }
         const jetzt = t.weg[t.i].kante, l = jeKante.get(jetzt);
         if (l) l.push(t); else jeKante.set(jetzt, [t]);
@@ -370,6 +388,6 @@
       while (this.rest >= SCHRITT) { this.schritt(SCHRITT); this.rest -= SCHRITT; }
     }
   }
-  const api = { WELT, ARTEN, EINHEIT, EINSATZ, BEFEHL, HILFE, SCHRITT, Spiel, karteBauen, weltBauen, WELTMASS, plan, NEUES, punkt, drin, zufall };
+  const api = { WELT, ARTEN, EINHEIT, EINSATZ, BEFEHL, HILFE, SCHRITT, Spiel, karteBauen, weltBauen, WELTMASS, plan, NEUES, WERKSTATT, MAXSTUFE, preis, lohn, punkt, drin, zufall };
   if (typeof module !== 'undefined') module.exports = api; else root.Regeln = api;
 })(this);

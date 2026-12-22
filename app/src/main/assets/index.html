@@ -55,6 +55,18 @@ p{margin:0}
 #karte{left:0;right:0;bottom:0;height:168px;padding:14px 18px;background:var(--tafel);display:flex;flex-direction:column;justify-content:space-between}
 #karte h2{font-size:24px}#karte p{font-size:15px;line-height:1.3}
 #karte .haupt{min-height:52px}
+.orden{font-weight:800;color:var(--gold);white-space:nowrap}.orden::before{content:"★ "}
+#weltkopf button{padding:4px 12px;font-size:15px;line-height:1.3}#weltkopf .orden{display:block}
+#werkstatt{background:var(--boden);gap:14px;padding-bottom:0}
+.kopf h2{font-size:clamp(24px,8vw,32px)}.kopf button{flex:none;padding:10px 16px}
+.kopf{gap:10px;display:flex;justify-content:space-between;align-items:center}
+#teile{flex:1;min-height:0;overflow:hidden auto;touch-action:pan-y;scrollbar-width:none;display:flex;flex-direction:column;gap:10px;padding-bottom:20px}
+.teil{background:var(--tafel);border-radius:14px;padding:12px;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:2px 12px;align-items:center;flex:none}
+.teil canvas{position:static;width:52px;height:52px;grid-row:1/3}
+.teil b{align-self:end}.teil .matt{font-size:14px;line-height:1.25;align-self:start}
+.teil button{grid-column:3;grid-row:1/3;min-width:84px;padding:8px 10px;background:var(--gold);color:var(--dunkel)}
+.teil button .orden{color:inherit}.teil button:disabled{background:var(--taste);color:var(--matt)}
+.stufen{grid-column:1/-1;display:flex;gap:3px;margin-top:8px}.stufen i{flex:1;height:6px;border-radius:3px;background:var(--taste)}.stufen .an{background:var(--gold)}
 #fenster{justify-content:center;background:#08202bcc}
 #fenster>div{background:var(--tafel);border-radius:22px;padding:26px 22px;display:flex;flex-direction:column;gap:12px}
 </style></head><body>
@@ -72,11 +84,17 @@ p{margin:0}
   <h1>Spielzeug<br>krieg</h1><p class="matt">Für wen kämpfst du?</p>
   <div class="paar"><button class="seite" id="rot">Rot</button><button class="seite" id="blau">Blau</button></div>
   <button class="haupt" id="feldzug"></button><button class="haupt zwei" id="endlos"></button>
+  <button id="zuWerkstatt">Werkstatt <span class="orden"></span></button>
   <div class="paar"><button id="ton"></button><button id="datenschutz">Datenschutz</button></div>
 </main>
 <section id="welt" class="schirm" hidden>
-  <div id="weltkopf"><button id="weltMenue">Menü</button><div><span id="weltstand"></span><div id="weltbalken"></div></div></div>
+  <div id="weltkopf"><button id="weltMenue">Menü</button><div><span id="weltstand"></span><div id="weltbalken"></div></div><button id="weltWerkstatt" >Werkstatt<span class="orden"></span></button></div>
   <div id="karte"><div><h2 id="kTitel"></h2><p id="kText" class="matt"></p></div><button class="haupt" id="angriff">Angreifen</button></div>
+</section>
+<section id="werkstatt" class="schirm" hidden>
+  <div class="kopf"><h2>Werkstatt</h2><button id="werkZurueck">Zurück</button></div>
+  <p><span class="orden"></span> <span class="matt">Orden. Du bekommst sie nach jeder Schlacht.</span></p>
+  <div id="teile"></div>
 </section>
 <section id="fenster" class="schirm" hidden><div><h2 id="fTitel"></h2><p id="fText" class="matt"></p><button class="haupt" id="f1"></button><button id="f2"></button><button id="f3"></button></div></section>
 <script src="engine.js"></script><script src="bilder.js"></script><script src="welt.js"></script><script src="game.js"></script>

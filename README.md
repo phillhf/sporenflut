@@ -9,6 +9,7 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 ## Spielweise
 - Feldzug: Auf der Weltkarte ein Nachbarfeld angreifen. Bei Sieg bekommt es die eigene Farbe, bei Niederlage die des Gegners. Zuletzt fällt die Hauptstadt.
 - Endlos: Insel für Insel wird es etwas schwerer.
+- Werkstatt: Orden aus jeder Schlacht verbessern Startarmee, Ausbildung, Verteidigung, Marschtempo, Fallschirmjäger, Bomben und Funkgerät.
 - Neue Gebäude und Fähigkeiten kommen nach und nach dazu. Nach Niederlagen lässt der Gegner nach.
 - Vom eigenen Gebiet in ein Nachbargebiet wischen: Truppen greifen an oder verstärken.
 - Über mehrere eigene Gebäude wischen: Sie schicken gemeinsam.

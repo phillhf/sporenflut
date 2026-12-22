@@ -5,7 +5,7 @@
   const feld = $('feld'), c = feld.getContext('2d'), WILD = '#7fa650';
 
   // ---------- Spielstand ----------
-  let stand = { rot: true, ton: true, menge: 0.5, welt: {}, gespielt: 0, pech: 0, endlos: 1, endlosPech: 0, rekord: 0, neu: 0 };
+  let stand = { rot: true, ton: true, menge: 0.5, welt: {}, gespielt: 0, pech: 0, endlos: 1, endlosPech: 0, rekord: 0, neu: 0, orden: null, ausbau: {} };
   try { stand = Object.assign(stand, JSON.parse(localStorage.getItem('spielzeugkrieg'))); } catch (e) { /* neuer Spielstand */ }
   const sichern = () => { try { localStorage.setItem('spielzeugkrieg', JSON.stringify(stand)); } catch (e) { /* ohne Speicher weiterspielen */ } };
 
@@ -252,13 +252,13 @@
   }
 
   // ---------- Menüs ----------
-  function zeige(name) { for (const s of ['start', 'welt', 'fenster', 'hud']) $(s).hidden = s !== name; if (name === 'fenster') $('hud').hidden = !spiel; }
+  function zeige(name) { ordenZeigen(); for (const s of ['start', 'werkstatt', 'welt', 'fenster', 'hud']) $(s).hidden = s !== name; if (name === 'fenster') $('hud').hidden = !spiel; }
   // mission: { feld } im Feldzug, sonst { endlos: Nummer }
   function start(m) {
     const imFeldzug = m.feld !== undefined, stufe = imFeldzug ? welt.stufe() : m.endlos, finale = imFeldzug && m.feld === welt.w.haupt;
     mission = m; m.name = imFeldzug ? welt.w.gebiete[m.feld].name : 'Insel ' + m.endlos; m.stufe = stufe;
     const p = R.plan(stufe, imFeldzug ? stand.pech : stand.endlosPech, finale); aufWelt = false;
-    spiel = new R.Spiel(imFeldzug ? 1000 + m.feld * 7 : 2000 + m.endlos, p); leeren(); gesendet = 0; uhr = 0; schussTakt = 0; hinweisBis = 0; erklaert = {}; laeuft = true;
+    spiel = new R.Spiel(imFeldzug ? 1000 + m.feld * 7 : 2000 + m.endlos, p, stand.ausbau); leeren(); gesendet = 0; uhr = 0; schussTakt = 0; hinweisBis = 0; erklaert = {}; laeuft = true;
     GRIFFE.forEach(w => { $(w).hidden = !spiel.frei[w]; }); $('unten').className = p.hilfe ? '' : 'ohne'; $('unten').style.gridTemplateColumns = p.hilfe && !p.bomben ? '1fr 96px' : '';
     masse(); zeige('hud'); lage();
     if (p.neu && stand.neu < stufe) { stand.neu = stufe; sichern(); sagen(p.neu, 8); }
@@ -273,7 +273,7 @@
   const schwer = s => (s < 6 ? 'leicht' : s < 14 ? 'mittel' : s < 24 ? 'schwer' : 'sehr schwer');
   function weltZeigen(neu, alt) {
     spiel = null; laeuft = false; aufWelt = true; welt.masse(); zeige('welt'); const n = welt.w.gebiete, e = welt.erobert(), f = n.filter(g => welt.wem(g.id) === 2).length;
-    $('weltstand').textContent = `${e} von ${n.length} Feldern erobert`; $('weltbalken').innerHTML = `<i style="flex:${e};background:${F[1].f}"></i><i style="flex:${n.length - e - f}"></i><i style="flex:${f};background:${F[2].f}"></i>`;
+    $('weltstand').textContent = `${e} von ${n.length}`; $('weltbalken').innerHTML = `<i style="flex:${e};background:${F[1].f}"></i><i style="flex:${n.length - e - f}"></i><i style="flex:${f};background:${F[2].f}"></i>`;
     if (neu !== undefined) { welt.zeigen(neu, true); if (alt !== welt.wem(neu)) welt.faerben(neu, alt); } else { const z = n.filter(g => welt.angreifbar(g.id)).sort((a, b) => b.y - a.y)[0]; welt.zeigen(z ? z.id : welt.w.heimat, true); }
     welt.waehlen(-1);
   }
@@ -293,18 +293,43 @@
     fenster('Pause', '', [['Weiterspielen', weiter], ['Neu starten', () => start(mission)], mission.feld !== undefined ? ['Zur Weltkarte', () => weltZeigen(mission.feld, welt.wem(mission.feld))] : ['Zum Menü', menue]]);
   }
   function weiter() { laeuft = true; zeige('hud'); }
+  // ---------- Werkstatt ----------
+  const ordenZeigen = () => document.querySelectorAll('.orden:not(.preis)').forEach(o => { o.textContent = stand.orden; });
+  const BILD = { start: ['soldat', 0.6], wachstum: ['kaserne', 0.42], abwehr: ['burg', 0.35], tempo: ['reiter', 0.45], hilfe: ['springer', 0.34], bomben: ['flieger', 0.26], funk: null };
+  function werkbild(l, id) {
+    l.width = l.height = 156; const g = l.getContext('2d'), b = BILD[id]; g.scale(3, 3); g.translate(26, 26);
+    if (!b) { // Funkgerät
+      Z.form(g, '#d8dbe0', q => q.roundRect(9, -24, 3, 22, 1), 1.5); Z.form(g, F[1].f, q => q.roundRect(-18, -6, 36, 26, 4), 2); Z.form(g, '#1b1a22', Z.oval(-7, 7, 8)); Z.form(g, F[1].h, Z.oval(-7, 7, 4)); Z.form(g, '#ffd23f', q => q.roundRect(5, 0, 10, 6, 1), 1.5); Z.form(g, '#fff', Z.oval(10, 13, 2.6), 1.5); return;
+    }
+    const f = Z.FIGUREN[b[0]]; if (b[0] === 'flieger') g.rotate(-0.8); else g.translate(0, f ? 24 - (f.h - f.y) * b[1] * 0.6 : 20); g.scale(b[1], b[1]); if (f) f.malen(g, F[1], 0.6); else Z.HAEUSER[b[0]](g, F[1]);
+  }
+  let werkVon = null;
+  function werkstatt(von) {
+    werkVon = von; $('teile').innerHTML = '';
+    for (const id in R.WERKSTATT) {
+      const w = R.WERKSTATT[id], n = stand.ausbau[id] || 0, voll = n >= R.MAXSTUFE, zu = w.ab && stand.neu < w.ab, p = R.preis(n), d = document.createElement('div'); d.className = 'teil'; d.id = 'teil-' + id;
+      d.innerHTML = `<canvas></canvas><b>${w.name}</b><button>${zu ? 'Gesperrt' : voll ? 'Fertig' : `<span class="orden preis">${p}</span>`}</button><span class="matt">${zu ? 'Kommt im Lauf des Spiels dazu' : n ? w.text(n * w.je) : voll ? '' : 'Nächste Stufe: ' + w.text(w.je)}</span><div class="stufen">${Array.from({ length: R.MAXSTUFE }, (_, i) => `<i${i < n ? ' class="an"' : ''}></i>`).join('')}</div>`;
+      const k = d.querySelector('button'); k.disabled = zu || voll || stand.orden < p; k.setAttribute('aria-label', w.name + (zu ? ' gesperrt' : voll ? ' fertig ausgebaut' : ` verbessern für ${p} Orden`)); werkbild(d.querySelector('canvas'), id);
+      k.onclick = () => { if (stand.orden < p) return; stand.orden -= p; stand.ausbau[id] = n + 1; sichern(); klang([440, 660, 880]); const y = $('teile').scrollTop; werkstatt(von); $('teile').scrollTop = y; };
+      $('teile').append(d);
+    }
+    zeige('werkstatt');
+  }
+  const werkAusFenster = ['Werkstatt', () => werkstatt(() => zeige('fenster'))];
+
   function fertig() {
-    laeuft = false; const m = mission, zeit = Math.round(spiel.zeit), dauer = Math.floor(zeit / 60) + ':' + String(zeit % 60).padStart(2, '0'), sieg = spiel.sieger === 1;
+    laeuft = false; const m = mission, zeit = Math.round(spiel.zeit), dauer = Math.floor(zeit / 60) + ':' + String(zeit % 60).padStart(2, '0'), sieg = spiel.sieger === 1, l = R.lohn(m.stufe, sieg), bekommen = ` Du bekommst ${l} Orden.`;
+    stand.orden += l;
     klang(sieg ? [392, 494, 587, 784] : [294, 247, 196], 0.07);
     if (m.feld !== undefined) {
       const alt = welt.wem(m.feld); stand.welt[m.feld] = sieg ? 1 : 2; stand.pech = sieg ? 0 : stand.pech + 1; sichern(); const karte = () => weltZeigen(m.feld, alt), alles = welt.erobert() === welt.w.gebiete.length;
-      if (sieg && alles) fenster('Die Welt gehört dir!', 'Du hast die Hauptstadt des Gegners erobert und den Feldzug gewonnen.', [['Weltkarte ansehen', karte], ['Neuer Feldzug', () => { weltAnfang(); weltZeigen(); }], ['Zum Menü', menue]]);
-      else if (sieg) fenster('Gewonnen!', `${m.name} gehört jetzt dir. Du hast ${dauer} Minuten gebraucht.`, [['Zur Weltkarte', karte]]);
-      else fenster('Verloren', `${m.name} geht an den Gegner. Beim nächsten Versuch lässt er etwas nach.`, [['Noch einmal', () => start(m)], ['Zur Weltkarte', karte]]);
+      if (sieg && alles) fenster('Die Welt gehört dir!', 'Du hast die Hauptstadt des Gegners erobert und den Feldzug gewonnen.' + bekommen, [['Weltkarte ansehen', karte], ['Neuer Feldzug', () => { weltAnfang(); weltZeigen(); }], ['Zum Menü', menue]]);
+      else if (sieg) fenster('Gewonnen!', `${m.name} gehört jetzt dir, nach ${dauer} Minuten.${bekommen}`, [['Zur Weltkarte', karte], werkAusFenster]);
+      else fenster('Verloren', `${m.name} geht an den Gegner. Beim nächsten Versuch lässt er etwas nach.${bekommen}`, [['Noch einmal', () => start(m)], werkAusFenster, ['Zur Weltkarte', karte]]);
     } else {
       if (sieg) { stand.rekord = Math.max(stand.rekord, m.endlos); stand.endlos = Math.max(stand.endlos, m.endlos + 1); stand.endlosPech = 0; } else stand.endlosPech++; sichern();
-      if (sieg) fenster('Gewonnen!', `Insel ${m.endlos} geschafft in ${dauer} Minuten. Die nächste wird etwas schwerer.`, [['Insel ' + (m.endlos + 1), () => start({ endlos: m.endlos + 1 })], ['Zum Menü', menue]]);
-      else fenster('Verloren', `Insel ${m.endlos} geht an den Gegner. Beim nächsten Versuch lässt er etwas nach.`, [['Noch einmal', () => start(m)], ['Zum Menü', menue]]);
+      if (sieg) fenster('Gewonnen!', `Insel ${m.endlos} geschafft in ${dauer} Minuten. Die nächste wird etwas schwerer.${bekommen}`, [['Insel ' + (m.endlos + 1), () => start({ endlos: m.endlos + 1 })], werkAusFenster, ['Zum Menü', menue]]);
+      else fenster('Verloren', `Insel ${m.endlos} geht an den Gegner. Beim nächsten Versuch lässt er etwas nach.${bekommen}`, [['Noch einmal', () => start(m)], werkAusFenster, ['Zum Menü', menue]]);
     }
   }
 
@@ -351,11 +376,13 @@
   document.querySelectorAll('#menge button').forEach(b => { b.onclick = () => { stand.menge = +b.dataset.m; sichern(); mengeZeigen(); }; });
   const seite = rot => { stand.rot = rot; sichern(); Z.farbe(rot); seiteZeigen(); neueDemo(); };
   $('rot').onclick = () => seite(true); $('blau').onclick = () => seite(false); $('feldzug').onclick = () => weltZeigen(); $('endlos').onclick = () => start({ endlos: stand.endlos });
+  $('zuWerkstatt').onclick = () => werkstatt(menue); $('weltWerkstatt').onclick = () => werkstatt(() => zeige('welt')); $('werkZurueck').onclick = () => werkVon();
   $('weltMenue').onclick = menue; $('angriff').onclick = () => { const id = $('angriff').feld; if (welt.angreifbar(id)) start({ feld: id }); }; $('pauseKnopf').onclick = pause;
   $('ton').onclick = () => { stand.ton = !stand.ton; sichern(); $('ton').textContent = stand.ton ? 'Ton ist an' : 'Ton ist aus'; klang([523]); };
   $('datenschutz').onclick = () => fenster('Datenschutz', 'Das Spiel erhebt, überträgt und teilt keine Daten. Spielstand und Einstellungen liegen nur auf deinem Gerät. Ist die Android-Sicherung eingeschaltet, kann Android den Spielstand in deinem eigenen Google-Konto sichern. Vollständige Erklärung: github.com/phillhf/sporenflut', [['Zurück', menue]]);
   // Zurück-Taste von Android: true = hier erledigt, false = App verlassen
   window.zurueckTaste = () => {
+    if (!$('werkstatt').hidden) { werkVon(); return true; }
     if (spiel) { if (modus) { modus = null; lage(); } else if (laeuft) pause(); else if (spiel.sieger) { if (mission.feld !== undefined) weltZeigen(); else menue(); } else weiter(); return true; }
     if ($('start').hidden) { menue(); return true; } return false;
   };
@@ -364,5 +391,8 @@
   addEventListener('resize', masse);
   window.krieg = { get spiel() { return spiel; }, welt, start, weltZeigen, stand, ort: k => ({ x: OX + k.x * M / dpr, y: OY + k.y * M / dpr }) };
   if (!stand.welt[welt.w.heimat]) weltAnfang();
+  if (stand.orden === null) { // Siege aus der Zeit vor der Werkstatt nachträglich belohnen
+    stand.orden = 0; for (let s = 1; s < welt.erobert(); s++) stand.orden += R.lohn(s, true); for (let s = 1; s < stand.endlos; s++) stand.orden += R.lohn(s, true); sichern();
+  }
   Z.farbe(stand.rot); mengeZeigen(); menue(); requestAnimationFrame(bildlauf);
 })();
