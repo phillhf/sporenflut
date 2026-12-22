@@ -53,4 +53,7 @@ Kategorie: **Strategie**. Die Kontakt-E-Mail ist Pflicht und öffentlich sichtba
 2. Interner Test → Release erstellen → `ausgabe/Sporenflut-<Version>-NUR-PLAY-STORE.aab` hochladen und selbst ausprobieren.
 3. Geschlossener Test, danach Zugang zur Produktion beantragen.
 
+**Länder:** zum Start **nur Deutschland**. Das wird je Track eingestellt, unter „Länder/Regionen“ beim geschlossenen Test
+und bei der Produktion. Weitere Länder lassen sich später jederzeit ergänzen.
+
 Für jede neue Version `versionCode` und `versionName` in `app/build.gradle.kts` erhöhen.
