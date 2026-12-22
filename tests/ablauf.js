@@ -32,13 +32,16 @@ const T = ms => new Promise(r => setTimeout(r, ms));
   while (Date.now() - ab < 30000 && await js(`return e('fenster').hidden`)) {
     runden++;
     const z = await js(`const s=sporenflut.spiel;let b=null;s.knoten.forEach(k=>{if(k.besitzer===1&&!k.auftrag)k.nachbarn.forEach(x=>{const y=s.knoten[x.zu],v=k.zahl-y.zahl*1.2;if(y.besitzer!==1&&v>3&&(!b||v>b.v))b={v,a:sporenflut.ort(k),b:sporenflut.ort(y)}})});return b`);
-    if (z) { finger('touchStart', z.a); finger('touchMove', { x: (z.a.x + z.b.x) / 2, y: (z.a.y + z.b.y) / 2 }); finger('touchMove', z.b); finger('touchEnd'); wische++; }
+    // Absichtlich schlampig: daneben aufsetzen und schon nach 60 % des Wegs loslassen
+    if (z) { const v = { x: z.b.x - z.a.x, y: z.b.y - z.a.y }; z.a.x += 22; z.a.y += 22; z.b = { x: z.a.x - 22 + v.x * 0.6 + 12, y: z.a.y - 22 + v.y * 0.6 - 12 };
+      finger('touchStart', z.a); finger('touchMove', { x: (z.a.x + z.b.x) / 2, y: (z.a.y + z.b.y) / 2 }); finger('touchMove', z.b); finger('touchEnd'); wische++; }
     await T(200);
     if (Date.now() - ab > 10000) await js(`for(let i=0;i<60&&!sporenflut.spiel.sieger;i++)sporenflut.spiel.schritt(1/30)`);
   }
   console.log('Level 1 mit', wische, 'Wischen:', await js(`return e('fTitel').textContent+' | '+e('fText').textContent`));
   console.log('Spur:', await js(`const s=sporenflut.spiel;return spur.join(' / ')+' | Runden ${runden} Zeit '+Math.round(s.zeit)+' Sieger '+s.sieger+' Sporen '+s.sporen.length+' '+s.knoten.map(k=>k.besitzer+':'+Math.floor(k.zahl)+(k.auftrag?'*':'')).join(' ')`), fehler);
   assert.equal(await js(`return e('fTitel').textContent`), 'Der Wald gehört dir');
+  assert.ok(await js(`return !sporenflut.spiel.knoten.some(k=>k.besitzer!==1)`));
   let st = await js(`return JSON.parse(localStorage.sporenflut)`); assert.deepEqual([st.frei, st.tau], [2, 24]);
   fs.writeFileSync(path.join(os.tmpdir(), 'sporenflut-sieg.png'), Buffer.from((await cdp('Page.captureScreenshot')).result.data, 'base64'));
   await js(`e('f1').click()`); await T(300); assert.equal(await js(`return sporenflut.spiel.nr`), 2);

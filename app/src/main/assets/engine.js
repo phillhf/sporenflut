@@ -116,6 +116,28 @@
       for (let n = nach; n !== von; n = her[n].n) weg.unshift({ zu: n, kante: her[n].kante });
       return weg;
     }
+    // Welche eigene Kolonie ist beim Aufsetzen des Fingers gemeint? px = Welteinheiten je Bildschirmpixel
+    startSuchen(x, y, px, wem) {
+      let best = -1, w = 80 * px;
+      for (const k of this.knoten) { const d = Math.hypot(k.x - x, k.y - y); if (k.besitzer === wem && d < w) { w = d; best = k.id; } }
+      return best;
+    }
+    // Welches Ziel meint der Finger? Er muss es nicht genau treffen: Nahe Kolonien ziehen ihn an,
+    // sonst zählt die Richtung des Wischs. Rückgabe: Kolonie oder -1.
+    zielSuchen(anker, quellen, x, y, px) {
+      const a = this.knoten[anker], weit = Math.hypot(x - a.x, y - a.y);
+      // Zurück auf der Startkolonie = abbrechen; auf einer unterwegs mitgenommenen = dorthin schicken
+      if (weit < (quellen.length > 1 ? 44 : 26) * px) return anker;
+      const nah = this.knoten.filter(k => k.id !== anker && !quellen.includes(k.id))
+        .map(k => ({ id: k.id, d: Math.hypot(k.x - x, k.y - y) })).filter(k => k.d < 75 * px).sort((p, q) => p.d - q.d);
+      for (const k of nah) if (quellen.some(q => this.weg(q, k.id))) return k.id;
+      let best = -1, w = 0.87; // etwa 50 Grad zu jeder Seite
+      for (const { zu } of a.nachbarn) {
+        const k = this.knoten[zu], c = ((k.x - a.x) * (x - a.x) + (k.y - a.y) * (y - a.y)) / (abstand(k, a) * weit), g = Math.acos(Math.max(-1, Math.min(1, c)));
+        if (!quellen.includes(zu) && g < w) { w = g; best = zu; }
+      }
+      return best;
+    }
     senden(von, nach, anteil, wem) {
       const k = this.knoten[von];
       if (k.besitzer !== wem || this.sieger) return false;

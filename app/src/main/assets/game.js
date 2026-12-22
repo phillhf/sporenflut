@@ -27,7 +27,7 @@
 
   // ---------- Zeichnen ----------
   let B = 0, H = 0, dpr = 1, M = 1, OX = 0, OY = 0, boden = null, bilder = {};
-  let spiel = null, demo = null, laeuft = false, wahl = new Set(), zeiger = null, ziel = -1, teile = [], gesendet = 0, uhr = 0, ende = 0;
+  let spiel = null, demo = null, laeuft = false, wahl = new Set(), anker = -1, finger = null, zeiger = null, ziel = -1, teile = [], gesendet = 0, uhr = 0, ende = 0;
 
   function leinwand(b, h) { const l = document.createElement('canvas'); l.width = Math.ceil(b); l.height = Math.ceil(h); return l; }
   function hut(g, x, y, b, h, wer, flach) {
@@ -97,7 +97,7 @@
     feld.width = B * dpr; feld.height = H * dpr;
     // Level so groß wie möglich zwischen Kopfzeile und Mengenwahl einpassen
     const sp = spiel || demo, xs = sp.knoten.map(k => k.x), ys = sp.knoten.map(k => k.y);
-    const l = Math.min(...xs) - 100, r = Math.max(...xs) + 100, o = Math.min(...ys) - 90, u = Math.max(...ys) + 90;
+    const l = Math.min(...xs) - 125, r = Math.max(...xs) + 125, o = Math.min(...ys) - 90, u = Math.max(...ys) + 90;
     const oben = $('hinweis').textContent && spiel ? 128 : 72, unten = 72, m = Math.min(B / (r - l), (H - oben - unten) / (u - o), B / 720);
     M = m * dpr; OX = B / 2 - (l + r) / 2 * m; OY = oben + (H - oben - unten) / 2 - (o + u) / 2 * m;
     bilder = {}; boden = null;
@@ -113,6 +113,9 @@
       c.strokeStyle = FARBE[1]; c.lineWidth = 9; c.setLineDash([4, 20]); c.lineDashOffset = -uhr * 60;
       weg.forEach(w => faden(sp.kanten[w.kante])); c.setLineDash([]);
     });
+    if (wahl.size && finger && sp.knoten[anker]) { // Band von der Kolonie zum Finger
+      const a = sp.knoten[anker]; c.strokeStyle = '#fff3cf40'; c.lineWidth = 22; c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(finger.x, finger.y); c.stroke();
+    }
     for (const s of sp.sporen) {
       const st = s.weg[s.i], k = sp.kanten[st.kante], vor = s.von === k.a, t = vor ? s.s : 1 - s.s;
       const p = R.punkt(k, t), q = R.punkt(k, Math.min(1, t + 0.02)), dx = q.x - p.x, dy = q.y - p.y, n = Math.hypot(dx, dy) || 1, a = s.seite * 17 * Math.sin(Math.PI * Math.min(1, s.s * 1.1));
@@ -124,7 +127,7 @@
     for (const k of reihe) {
       const r = R.ARTEN[k.art].r, gross = 1 + k.blitz * 0.07 + (k.besitzer ? Math.sin(uhr * 2 + k.id) * 0.012 : 0);
       if (wahl.has(k.id) || (wahl.size && ziel === k.id)) {
-        c.strokeStyle = wahl.has(k.id) ? '#fff3cf' : FARBE[1]; c.lineWidth = 5; c.beginPath(); c.ellipse(k.x, k.y + r * 0.5, r * 1.5, r * 0.85, 0, 0, 7); c.stroke();
+        c.strokeStyle = ziel === k.id && k.id !== anker ? FARBE[1] : '#fff3cf'; c.lineWidth = ziel === k.id ? 10 : 5; c.beginPath(); c.ellipse(k.x, k.y + r * 0.5, r * 1.5, r * 0.85, 0, 0, 7); c.stroke();
       }
       const b = bild(k.art, k.besitzer), g = r * 4 * gross; c.drawImage(b, k.x - g / 2, k.y - g / 2, g, g);
       c.font = '800 ' + (r * 0.74) + 'px system-ui,Roboto,sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -226,18 +229,19 @@
   }
 
   // ---------- Steuerung ----------
-  function treffer(e) {
-    const x = (e.clientX - OX) * dpr / M, y = (e.clientY - OY) * dpr / M; let best = -1, w = 88;
-    spiel.knoten.forEach(k => { const d = Math.hypot(k.x - x, k.y - y); if (d < w) { w = d; best = k.id; } }); return best;
-  }
+  const inWelt = e => ({ x: (e.clientX - OX) * dpr / M, y: (e.clientY - OY) * dpr / M });
   function bewegt(e) {
-    ziel = treffer(e);
-    if (ziel >= 0 && spiel.knoten[ziel].besitzer === 1) wahl.add(ziel);
+    finger = inWelt(e); const px = dpr / M;
+    // Eigene Kolonien, über die der Finger wirklich hinwegzieht, schicken mit
+    for (const k of spiel.knoten) if (k.besitzer === 1 && !wahl.has(k.id) && Math.hypot(k.x - finger.x, k.y - finger.y) < 30 * px) { wahl.add(k.id); anker = k.id; }
+    if (!wahl.has(anker)) anker = wahl.size ? [...wahl].pop() : -1; // Startkolonie ging unterwegs verloren
+    ziel = anker < 0 ? -1 : spiel.zielSuchen(anker, [...wahl], finger.x, finger.y, px);
   }
   feld.addEventListener('pointerdown', e => {
-    if (!spiel || !laeuft || zeiger !== null) return;
-    const k = treffer(e); if (k < 0 || spiel.knoten[k].besitzer !== 1) return;
-    zeiger = e.pointerId; try { feld.setPointerCapture(zeiger); } catch (x) { /* nicht nötig */ } wahl.add(k); ziel = k;
+    if (!spiel || !laeuft || (zeiger !== null && !e.isPrimary)) return;
+    wahl.clear(); zeiger = null; finger = inWelt(e);
+    const k = spiel.startSuchen(finger.x, finger.y, dpr / M, 1); if (k < 0) return;
+    zeiger = e.pointerId; try { feld.setPointerCapture(zeiger); } catch (x) { /* nicht nötig */ } wahl.add(k); ziel = anker = k;
   });
   feld.addEventListener('pointermove', e => { if (e.pointerId === zeiger && laeuft) bewegt(e); });
   feld.addEventListener('pointerup', e => {
