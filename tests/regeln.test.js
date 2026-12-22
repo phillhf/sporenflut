@@ -6,9 +6,15 @@ test('Level 1-200: zusammenhängend, gleiche Nummer = gleiches Level, genug Abst
   for (let nr = 1; nr <= 200; nr++) {
     const l = R.levelBauen(nr);
     assert.deepStrictEqual(l, R.levelBauen(nr));
-    const da = new Set([0]), q = [0];
-    while (q.length) for (const n of l.knoten[q.pop()].nachbarn) if (!da.has(n.zu)) { da.add(n.zu); q.push(n.zu); }
-    assert.equal(da.size, l.knoten.length, 'Level ' + nr);
+    for (const k of l.knoten) { // auch mit Einbahnfäden muss jede Kolonie von jeder aus erreichbar sein
+      const da = new Set([k.id]), q = [k.id];
+      while (q.length) for (const n of l.knoten[q.pop()].nachbarn) if (!da.has(n.zu)) { da.add(n.zu); q.push(n.zu); }
+      assert.equal(da.size, l.knoten.length, 'Level ' + nr);
+    }
+    assert.equal(l.knoten.filter(k => k.art === 'boss').length, nr % 10 ? 0 : 1);
+    if (nr > 10 && nr < 21) assert.ok(l.kanten.some(k => k.richtung), 'keine Einbahn: ' + nr);
+    if (nr > 20 && nr < 31) assert.ok(l.knoten.some(k => k.art === 'schleuder'), 'keine Schleuder: ' + nr);
+    if (nr > 30 && nr < 41) assert.ok(l.regeln.regen);
     for (let p = 1; p <= l.gegner + 1; p++) assert.equal(l.knoten.filter(k => k.besitzer === p).length, 1);
     for (const a of l.knoten) for (const b of l.knoten) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 150, 'zu eng: Level ' + nr);
   }
@@ -60,4 +66,20 @@ test('Ungenaue Wische treffen das gemeinte Ziel', () => {
 test('Zurück auf die Startkolonie bricht ab', () => {
   const s = leer(), k = s.knoten.find(k => k.besitzer === 1);
   assert.equal(s.zielSuchen(k.id, [k.id], k.x + 10, k.y, 2.7), k.id);
+});
+
+test('Einbahnfaden lässt nur eine Richtung zu', () => {
+  const s = new R.Spiel(12), k = s.kanten.find(k => k.richtung), [von, nach] = k.richtung === 1 ? [k.a, k.b] : [k.b, k.a];
+  s.knoten.forEach(n => { n.besitzer = 0; }); s.knoten[von].besitzer = s.knoten[nach].besitzer = 1;
+  assert.equal(s.weg(von, nach).length, 1);
+  const r = s.weg(nach, von); assert.ok(r === null || r[0].kante !== k.id);
+});
+test('Schleuderpilz schießt Angreifer ab', () => {
+  const geht = art => { const s = leer(), k = s.knoten.find(k => k.besitzer === 1), z = s.knoten[k.nachbarn[0].zu]; z.besitzer = 2; z.art = art; z.zahl = 9; k.zahl = 14; s.ki.wachstum = 0; s.senden(k.id, z.id, 1, 1); for (let i = 0; i < 200; i++) s.schritt(R.SCHRITT); return z.besitzer; };
+  assert.equal(geht('normal'), 1); assert.equal(geht('schleuder'), 2);
+});
+test('Regen verdoppelt das Wachstum, Gegner werden immer stärker, Ausbau lohnt immer', () => {
+  const s = leer(), k = s.knoten.find(k => k.besitzer === 1), w = s.wachstum(k); s.regen = 1; assert.equal(s.wachstum(k), 2 * w);
+  for (let n = 1; n < 400; n++) assert.ok(R.gegnerStaerke(n + 1).wachstum > R.gegnerStaerke(n).wachstum);
+  for (let n = 0; n < R.MAXSTUFE; n++) for (const a of ['start', 'wachstum', 'abwehr']) assert.ok(R.wirkung(a, n + 1) > R.wirkung(a, n) && R.preis(n + 1) > R.preis(n));
 });

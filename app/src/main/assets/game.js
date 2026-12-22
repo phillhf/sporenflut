@@ -6,7 +6,7 @@
   const feld = $('feld'), c = feld.getContext('2d');
 
   // ---------- Spielstand ----------
-  let stand = { frei: 1, tau: 0, ausbau: { start: 0, wachstum: 0, abwehr: 0 }, ton: true, menge: 0.5 };
+  let stand = { frei: 1, tau: 0, ausbau: { start: 0, wachstum: 0, abwehr: 0 }, ton: true, menge: 0.5, gesehen: [] };
   try { const g = JSON.parse(localStorage.getItem('sporenflut')); if (g) stand = Object.assign(stand, g, { ausbau: Object.assign(stand.ausbau, g.ausbau) }); } catch (e) { /* neuer Spielstand */ }
   const sichern = () => { try { localStorage.setItem('sporenflut', JSON.stringify(stand)); } catch (e) { /* ohne Speicher weiterspielen */ } };
 
@@ -27,7 +27,7 @@
 
   // ---------- Zeichnen ----------
   let B = 0, H = 0, dpr = 1, M = 1, OX = 0, OY = 0, boden = null, bilder = {};
-  let spiel = null, demo = null, laeuft = false, wahl = new Set(), anker = -1, finger = null, zeiger = null, ziel = -1, teile = [], gesendet = 0, uhr = 0, ende = 0;
+  let spiel = null, demo = null, laeuft = false, wahl = new Set(), anker = -1, finger = null, zeiger = null, ziel = -1, teile = [], blitze = [], gesendet = 0, uhr = 0, ende = 0;
 
   function leinwand(b, h) { const l = document.createElement('canvas'); l.width = Math.ceil(b); l.height = Math.ceil(h); return l; }
   function hut(g, x, y, b, h, wer, flach) {
@@ -65,6 +65,16 @@
     } else if (art === 'brut') { // Büschel aus kleinen Pilzen
       hut(g, -r * 0.95, r * 0.4, r * 0.36, r * 0.42, wer); hut(g, r * 0.98, r * 0.34, r * 0.4, r * 0.46, wer);
       hut(g, 0, 0, r * 0.88, r * 0.92, wer); hut(g, r * 0.55, r * 0.72, r * 0.25, r * 0.3, wer); hut(g, -r * 0.5, r * 0.76, r * 0.22, r * 0.26, wer);
+    } else if (art === 'schleuder') { // Kelch, aus dem geschossen wird
+      g.fillStyle = '#e6dcc0'; g.beginPath(); g.moveTo(-r * 0.16, 0); g.lineTo(-r * 0.3, r * 0.8); g.quadraticCurveTo(0, r * 0.95, r * 0.3, r * 0.8); g.lineTo(r * 0.16, 0); g.fill();
+      const v = g.createLinearGradient(-r * 0.5, -r, r * 0.4, r * 0.5); v.addColorStop(0, FARBE[wer]); v.addColorStop(1, DUNKEL[wer]); g.fillStyle = v;
+      g.beginPath(); g.moveTo(-r * 0.98, -r * 0.72); g.bezierCurveTo(-r * 0.8, r * 0.1, -r * 0.3, r * 0.4, 0, r * 0.42); g.bezierCurveTo(r * 0.3, r * 0.4, r * 0.8, r * 0.1, r * 0.98, -r * 0.72); g.fill();
+      g.fillStyle = DUNKEL[wer]; g.strokeStyle = '#fff6dd'; g.lineWidth = r * 0.08; g.beginPath(); g.ellipse(0, -r * 0.72, r * 0.98, r * 0.26, 0, 0, 7); g.fill(); g.stroke();
+      g.fillStyle = FARBE[wer]; for (const q of [-0.5, 0, 0.5]) { g.beginPath(); g.arc(q * r, -r * (q ? 0.74 : 0.84), r * 0.14, 0, 7); g.fill(); }
+    } else if (art === 'boss') { // Riesenhut mit Krone aus kleinen Pilzen
+      for (const q of [-0.62, 0.62, -0.32, 0.32, 0]) hut(g, q * r, -r * (0.98 - Math.abs(q) * 0.5), r * 0.2, r * 0.3, wer);
+      hut(g, -r * 0.98, r * 0.46, r * 0.26, r * 0.32, wer); hut(g, r * 0.98, r * 0.46, r * 0.26, r * 0.32, wer);
+      hut(g, 0, 0, r * 1.08, r * 0.95, wer);
     } else { hut(g, r * 0.8, r * 0.5, r * 0.3, r * 0.34, wer); hut(g, 0, 0, r, r * 0.85, wer); }
     return (bilder[s] = l);
   }
@@ -85,11 +95,16 @@
       g.restore();
     }
     g.setTransform(M, 0, 0, M, OX * dpr, OY * dpr); g.lineCap = 'round';
-    for (const k of sp.kanten) { // Myzelfäden mit feinen Seitenfäden
+    for (const k of sp.kanten) { // Myzelfäden mit feinen Seitenfäden, Einbahnfäden mit Pfeilen
       const zug = (f, b) => { g.strokeStyle = f; g.lineWidth = b; g.beginPath(); g.moveTo(k.ax, k.ay); g.quadraticCurveTo(k.cx, k.cy, k.bx, k.by); g.stroke(); };
       zug('#0a1413', 15); zug('#6d8272', 6); zug('#b9c6ac', 2);
       g.strokeStyle = '#8da08a66'; g.lineWidth = 1.6;
       for (let t = 0.12; t < 0.9; t += 0.09) { const p = R.punkt(k, t), w = rnd() * 6.28, q = 14 + rnd() * 24; g.beginPath(); g.moveTo(p.x, p.y); g.quadraticCurveTo(p.x + Math.cos(w) * q, p.y + Math.sin(w) * q, p.x + Math.cos(w + 0.6) * q * 1.5, p.y + Math.sin(w + 0.6) * q * 1.5); g.stroke(); }
+      if (k.richtung) for (const t of [0.35, 0.5, 0.65]) {
+        const p = R.punkt(k, t), q = R.punkt(k, t + 0.02 * k.richtung);
+        g.save(); g.translate(p.x, p.y); g.rotate(Math.atan2(q.y - p.y, q.x - p.x));
+        g.beginPath(); g.moveTo(-13, -17); g.lineTo(11, 0); g.lineTo(-13, 17); g.lineJoin = 'round'; g.strokeStyle = '#0a1413'; g.lineWidth = 16; g.stroke(); g.strokeStyle = '#e9e3c8'; g.lineWidth = 8; g.stroke(); g.restore();
+      }
     }
   }
   function masse() {
@@ -135,6 +150,13 @@
       const z = Math.floor(k.zahl); c.strokeText(z, k.x, k.y - r * 0.22); c.fillText(z, k.x, k.y - r * 0.22);
     }
     for (const t of teile) { c.globalAlpha = Math.max(0, t.leben / t.max); c.fillStyle = t.farbe; c.beginPath(); c.arc(t.x, t.y, t.r, 0, 7); c.fill(); } c.globalAlpha = 1;
+    for (const b of blitze) { c.globalAlpha = Math.max(0, b.leben / 0.18); c.strokeStyle = '#fff6dd'; c.lineWidth = 6; c.beginPath(); c.moveTo(b.x1, b.y1); c.lineTo(b.x2, b.y2); c.stroke(); } c.globalAlpha = 1;
+    if (sp.regen > 0) { // Regen über dem ganzen Bild
+      c.setTransform(dpr, 0, 0, dpr, 0, 0); c.globalAlpha = Math.min(1, sp.regen, 9.2 - sp.regen); c.fillStyle = '#5fb6d01c'; c.fillRect(0, 0, B, H);
+      c.strokeStyle = '#bfeaf580'; c.lineWidth = 1.5; c.beginPath();
+      for (let i = 0; i < 70; i++) { const x = (i * 97.3) % (B + 40) - 10, y = (i * 53.7 + uhr * (520 + i % 7 * 40)) % (H + 40) - 20; c.moveTo(x, y); c.lineTo(x - 3, y + 16); }
+      c.stroke(); c.globalAlpha = 1; c.setTransform(M, 0, 0, M, OX * dpr, OY * dpr);
+    }
     if (sp === spiel && laeuft && spiel.nr === 1 && !gesendet && !wahl.size) { // Fingerzeig im ersten Level
       const k = sp.knoten.find(k => k.besitzer === 1); if (!k) return;
       const t = Math.min(1, (uhr % 2) / 1.4), n = k.nachbarn[0], ka = sp.kanten[n.kante], p = R.punkt(ka, ka.a === k.id ? t : 1 - t);
@@ -154,6 +176,8 @@
     if (spiel ? laeuft : !document.hidden) { uhr += dt; sp.lauf(dt); }
     for (const e of sp.ereignisse.splice(0)) {
       if (e.typ === 'puff') { const p = R.punkt(sp.kanten[e.kante], e.t); streuen(p.x, p.y, FARBE[e.wem], 2); }
+      else if (e.typ === 'schuss') { const k = sp.knoten[e.von]; blitze.push({ x1: k.x, y1: k.y - 45, x2: e.x, y2: e.y, leben: 0.18 }); streuen(e.x, e.y, FARBE[e.wem], 3); }
+      else if (e.typ === 'regen') { if (sp === spiel) klang([880, 740, 660], 'sine', 0.05); }
       else {
         const k = sp.knoten[e.knoten]; streuen(k.x, k.y, FARBE[e.wem], 22);
         if (e.vorher === 1) wahl.delete(e.knoten);
@@ -161,12 +185,14 @@
       }
     }
     teile = teile.filter(t => (t.leben -= dt) > 0); teile.forEach(t => { t.x += t.vx * dt; t.y += t.vy * dt; t.vx *= 0.95; t.vy *= 0.95; });
+    blitze = blitze.filter(b => (b.leben -= dt) > 0);
     malen(sp);
     if (sp === demo) { if (demo.sieger) neueDemo(); return; }
     if ((lageTakt -= dt) <= 0) { lageTakt = 0.2; lage(); }
     if (spiel.sieger && laeuft && (ende += dt) > 0.9) fertig();
   }
   function lage() {
+    const name = levelname(spiel.nr) + (spiel.regen > 0 ? ' · Regen: alles wächst doppelt' : ''); if ($('levelname').textContent !== name) $('levelname').textContent = name;
     const s = [0, 0, 0, 0, 0]; spiel.knoten.forEach(k => { if (k.besitzer) s[k.besitzer] += k.zahl; }); spiel.sporen.forEach(p => s[p.wem]++);
     $('anteile').innerHTML = s.map((v, i) => (v ? `<i style="flex:${v};background:${FARBE[i]}"></i>` : '')).join('');
   }
@@ -176,13 +202,25 @@
     for (const s of ['start', 'levelwahl', 'ausbau', 'fenster', 'hud']) $(s).hidden = s !== name;
     if (name === 'fenster') $('hud').hidden = !spiel;
   }
+  const levelname = nr => 'Level ' + nr + (nr % 10 ? '' : ' · Riesenpilz');
+  const NAME = ['', '', 'Rosa', 'Violett', 'Türkis'], TUT = { stuermer: 'greift ständig an', hueter: 'verschanzt sich', lauerer: 'sammelt und schlägt dann zu' };
+  const NEU = [
+    ['boss', 'Rosa besitzt einen Riesenpilz. Er wächst schnell und hält viel aus. Der Sieg bringt dreimal so viel Tau.'],
+    ['einbahn', 'Neu: Fäden mit Pfeilen führen nur in eine Richtung.'],
+    ['schleuder', 'Neu: Schleuderpilze schießen fremde Sporen von ihren Fäden. Greif von mehreren Seiten an.'],
+    ['regen', 'Neu: Wenn es regnet, wächst alles doppelt so schnell.']];
+  // Beim ersten Mal wird Neues erklärt, sonst steht dort, wie die Gegner spielen
+  function hinweis(nr) {
+    const fest = { 1: 'Wische von deiner goldenen Kolonie zu einer Nachbarin. Erobere den ganzen Wald.', 2: 'Wische über mehrere eigene Kolonien, um sie gemeinsam loszuschicken.', 3: 'Pilzbüschel wachsen schneller, halten aber weniger aus.', 5: 'Pilze im Steinring sind schwer zu erobern, wachsen aber langsam.' };
+    if (fest[nr]) return fest[nr];
+    const n = NEU.find(([id]) => spiel.regeln[id] && !stand.gesehen.includes(id));
+    if (n) { stand.gesehen.push(n[0]); sichern(); return n[1]; }
+    const t = spiel.gegnerArt.map((a, i) => (TUT[a] ? NAME[i] + ' ' + TUT[a] : '')).filter(Boolean);
+    return t.length ? t.join(', ') + '.' : '';
+  }
   function start(nr) {
-    spiel = new R.Spiel(nr, stand.ausbau); boden = null; teile = []; wahl.clear(); zeiger = null; ziel = -1; ende = 0; gesendet = 0; uhr = 0; laeuft = true;
-    $('levelname').textContent = 'Level ' + nr;
-    $('hinweis').textContent = nr === 1 ? 'Wische von deiner goldenen Kolonie zu einer Nachbarin. Erobere den ganzen Wald.'
-      : nr === 2 ? 'Wische über mehrere eigene Kolonien, um sie gemeinsam loszuschicken.'
-      : nr === 3 ? 'Pilzbüschel wachsen schneller, halten aber weniger aus.'
-      : nr === 5 ? 'Pilze im Steinring sind schwer zu erobern, wachsen aber langsam.' : '';
+    spiel = new R.Spiel(nr, stand.ausbau); boden = null; teile = []; blitze = []; wahl.clear(); zeiger = null; ziel = -1; ende = 0; gesendet = 0; uhr = 0; laeuft = true;
+    $('hinweis').textContent = hinweis(nr);
     masse(); zeige('hud'); lage();
   }
   function menue() { spiel = null; laeuft = false; teile = []; wahl.clear(); zeiger = null; neueDemo(); $('weiter').textContent = 'Level ' + stand.frei + ' spielen'; $('ton').textContent = stand.ton ? 'Ton ist an' : 'Ton ist aus'; zeige('start'); }
@@ -209,13 +247,13 @@
   }
   function levelwahl() {
     const bis = Math.ceil((stand.frei + 5) / 20) * 20; $('raster').innerHTML = '';
-    for (let i = 1; i <= bis; i++) { const b = document.createElement('button'); b.textContent = i; b.disabled = i > stand.frei; if (i === stand.frei) b.className = 'neu'; b.setAttribute('aria-label', 'Level ' + i); b.onclick = () => start(i); $('raster').append(b); }
+    for (let i = 1; i <= bis; i++) { const b = document.createElement('button'); b.textContent = i; b.disabled = i > stand.frei; b.className = (i === stand.frei ? 'neu' : '') + (i % 10 ? '' : ' boss'); b.setAttribute('aria-label', levelname(i)); b.onclick = () => start(i); $('raster').append(b); }
     zeige('levelwahl'); const n = $('raster').querySelector('.neu'); if (n) n.scrollIntoView({ block: 'center' });
   }
   const STUFEN = [
-    ['start', 'Startsporen', n => `Du beginnst mit ${15 + n * 3} Sporen`],
-    ['wachstum', 'Wachstum', n => `Deine Kolonien wachsen ${n * 7} % schneller`],
-    ['abwehr', 'Abwehr', n => `Deine Kolonien halten ${n * 7} % mehr aus`]];
+    ['start', 'Startsporen', n => `Du beginnst mit ${15 + R.wirkung('start', n)} Sporen`],
+    ['wachstum', 'Wachstum', n => `Deine Kolonien wachsen ${R.wirkung('wachstum', n)} % schneller`],
+    ['abwehr', 'Abwehr', n => `Deine Kolonien halten ${R.wirkung('abwehr', n)} % mehr aus`]];
   function ausbau() {
     $('tau').textContent = stand.tau; $('stufen').innerHTML = '';
     for (const [id, name, text] of STUFEN) {

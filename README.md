@@ -11,6 +11,9 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 - Über mehrere eigene Kolonien wischen: Sie schicken gemeinsam.
 - Sporen laufen nur über Myzelfäden. Gegnerische Sporen auf demselben Faden heben sich auf.
 - Brutpilze wachsen schneller, Wehrpilze im Steinring halten mehr aus.
+- Ab Level 11 gibt es Einbahnfäden, ab 21 Schleuderpilze, ab 31 Regen, danach gemischt.
+- Jedes zehnte Level hat einen Riesenpilz und bringt dreimal so viel Tau.
+- Gegner spielen verschieden: Einer greift ständig an, einer verschanzt sich, einer sammelt und schlägt dann zu.
 - Siege bringen Tau für den Ausbau von Startsporen, Wachstum und Abwehr.
 
 ## Aufbau
@@ -24,4 +27,6 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
     node tests/ablauf.js       (Oberfläche in unsichtbarem Edge/Chrome)
 
 ## Bauen
-    gradlew.bat assembleRelease
+    pwsh werkzeuge/bauen.ps1      (Tests, APK und AAB nach ausgabe/)
+
+Ohne Signierschlüssel: `gradlew.bat assembleRelease`. Store-Unterlagen: [store/PLAY-STORE.md](store/PLAY-STORE.md)

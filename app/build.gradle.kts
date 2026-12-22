@@ -7,13 +7,24 @@ android {
         applicationId = "io.github.phillhf.sporenflut"
         minSdk = 26
         targetSdk = 37
-        versionCode = 2
-        versionName = "0.1.1"
+        versionCode = 3
+        versionName = "0.2.0"
+    }
+    signingConfigs {
+        val ordner = rootDir.resolve("../sporenflut-keys")
+        if (ordner.resolve("sporenflut.jks").exists()) {
+            create("release") {
+                storeFile = ordner.resolve("sporenflut.jks")
+                storePassword = ordner.resolve("passwort.txt").readText().trim()
+                keyAlias = "sporenflut"
+                keyPassword = storePassword
+            }
+        }
     }
     buildTypes {
         release {
-            // Vorerst mit dem Testschlüssel dieses Rechners signiert; für den Play Store nötig: eigener Schlüssel
-            signingConfig = signingConfigs.getByName("debug")
+            // Ohne den Schlüsselordner (liegt außerhalb des Repos) wird mit dem Testschlüssel signiert
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
     compileOptions {

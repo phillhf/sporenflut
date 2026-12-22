@@ -1,0 +1,56 @@
+# Sporenflut im Play Store veröffentlichen
+
+Alles, was die App liefern muss, liegt in diesem Ordner. Die Schritte in der Play Console kann nur der Kontoinhaber machen.
+
+Bei einem privaten Entwicklerkonto, das nach November 2023 angelegt wurde, verlangt Google vor der Veröffentlichung einen
+**geschlossenen Test mit mindestens 12 Testern über 14 Tage am Stück**.
+
+## 1. App anlegen
+| Feld | Eintrag |
+|---|---|
+| App-Name | `Sporenflut: Pilz-Strategie` |
+| Standardsprache | Deutsch (de-DE) |
+| App oder Spiel | Spiel |
+| Preis | Kostenlos (lässt sich später nicht auf kostenpflichtig ändern) |
+
+Paket-ID: `io.github.phillhf.sporenflut`. Sie lässt sich nach dem ersten Hochladen nie mehr ändern.
+
+## 2. App-Signatur
+**Play App Signing** annehmen. Zwei Möglichkeiten:
+- **Google erzeugt den Schlüssel** (einfach): Die Store-Fassung lässt sich dann nicht über die APK von GitHub installieren.
+  Wer wechselt, installiert neu und verliert den Spielstand.
+- **Eigenen Schlüssel hochladen** (Ordner `sporenflut-keys`): Beide Fassungen passen auf Geräten ab Android 9 zusammen.
+  Die Console führt durch den verschlüsselten Export. Diese Wahl geht nur ganz am Anfang.
+
+SHA-256 des Schlüssels: `AA:5F:D9:A4:1F:12:1D:0F:62:5B:BA:FB:B2:94:9C:D7:FC:AC:16:96:8A:CC:17:C6:1D:69:A4:6A:2B:B3:6E:27`
+
+## 3. App-Inhalte
+| Frage | Antwort |
+|---|---|
+| Datenschutzerklärung | `https://github.com/phillhf/sporenflut/blob/main/docs/DATENSCHUTZ.md` |
+| App-Zugriff | Alles ohne Anmeldung nutzbar |
+| Werbung | Nein |
+| Datensicherheit | Erhebt und teilt keine Daten |
+| Zielgruppe | 13 Jahre und älter (jüngere Gruppen lösen Googles strengere Familienregeln aus) |
+| Einstufung (IARC) | Kategorie Spiel; Gewalt, Sexualität, Sprache, Drogen, Glücksspiel, Käufe, Austausch zwischen Nutzern, Standort: jeweils Nein |
+| Nachrichten, Gesundheit, Finanzen, Behörde | Nein |
+
+Zur Frage nach Gewalt: Pilzkolonien erobern sich gegenseitig mit Punkten. Es gibt keine Figuren, Waffen oder Verletzungen.
+
+## 4. Store-Eintrag
+| Feld | Datei |
+|---|---|
+| Name, Kurz- und Langbeschreibung | `texte/title.txt`, `short_description.txt`, `full_description.txt` |
+| App-Symbol | `icon-512.png` |
+| Vorstellungsgrafik | `feature-1024x500.png` |
+| Smartphone-Screenshots | `telefon/` (1080 × 2160) |
+| Neuigkeiten | `whatsnew/whatsnew-de-DE` |
+
+Kategorie: **Strategie**. Die Kontakt-E-Mail ist Pflicht und öffentlich sichtbar, am besten eine eigene Adresse nur dafür.
+
+## 5. Hochladen
+1. `pwsh werkzeuge/bauen.ps1` ausführen.
+2. Interner Test → Release erstellen → `ausgabe/Sporenflut-<Version>-NUR-PLAY-STORE.aab` hochladen und selbst ausprobieren.
+3. Geschlossener Test, danach Zugang zur Produktion beantragen.
+
+Für jede neue Version `versionCode` und `versionName` in `app/build.gradle.kts` erhöhen.

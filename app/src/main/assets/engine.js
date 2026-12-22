@@ -5,9 +5,12 @@
   const ARTEN = {
     normal: { name: 'Kolonie', wachstum: 1, abwehr: 1, max: 50, r: 60 },
     brut: { name: 'Brutpilz', wachstum: 1.7, abwehr: 0.85, max: 40, r: 53 },
-    wehr: { name: 'Wehrpilz', wachstum: 0.65, abwehr: 1.6, max: 70, r: 68 }
+    wehr: { name: 'Wehrpilz', wachstum: 0.65, abwehr: 1.6, max: 70, r: 68 },
+    schleuder: { name: 'Schleuderpilz', wachstum: 0.6, abwehr: 1, max: 45, r: 58 },
+    boss: { name: 'Riesenpilz', wachstum: 1.8, abwehr: 1.3, max: 120, r: 88 }
   };
   const TEMPO = 190, AUSSTOSS = 14, SCHRITT = 1 / 30;
+  const SCHUSS = { takt: 0.35, weite: 330 }, REGEN = { alle: 26, dauer: 9, faktor: 2 };
 
   function zufall(seed) {
     let a = (seed * 2654435761) >>> 0;
@@ -72,12 +75,49 @@
       knoten[i].nachbarn.push({ zu: j, kante: k.id });
       knoten[j].nachbarn.push({ zu: i, kante: k.id });
     }
-    return { nr, gegner, knoten, kanten };
+    // Besonderheiten: eigener Zufall, damit die Karten selbst gleich bleiben
+    const bes = zufall(nr * 53 + 9), mit = (ab, chance) => { const w = bes(); return nr >= ab && (nr < ab + 10 || w < chance); };
+    const regeln = { einbahn: mit(11, 0.55), schleuder: mit(21, 0.6), regen: mit(31, 0.55), boss: nr % 10 === 0 };
+    if (regeln.boss) { const b = knoten[start[1]]; b.art = 'boss'; b.zahl = 15 + Math.min(45, nr / 2); }
+    if (regeln.schleuder) {
+      const frei = knoten.filter(k => !k.besitzer).sort((a, b) => b.nachbarn.length - a.nachbarn.length);
+      frei.slice(0, nr > 30 ? 2 : 1).forEach(k => { k.art = 'schleuder'; });
+    }
+    if (regeln.einbahn) {
+      let rest = 2 + Math.floor(bes() * 3 + Math.min(3, nr / 25));
+      for (const k of kanten.slice().sort(() => bes() - 0.5)) {
+        if (!rest) break;
+        k.richtung = bes() < 0.5 ? 1 : -1;
+        // Nur, wenn danach weiterhin jede Kolonie von jeder aus erreichbar ist
+        if (alleErreichbar(anzahl, kanten)) rest--; else k.richtung = 0;
+      }
+      knoten.forEach(k => { k.nachbarn = k.nachbarn.filter(n => offen(kanten[n.kante], k.id)); });
+    }
+    const typen = ['stuermer', 'hueter', 'lauerer'], ab = Math.floor(bes() * 3), gegnerArt = [];
+    for (let i = 0; i < gegner; i++) gegnerArt[i + 2] = nr < 6 || nr === 10 ? 'normal' : typen[(ab + i) % 3];
+    return { nr, gegner, knoten, kanten, regeln, gegnerArt };
+  }
+  // Darf man von dieser Kolonie aus in den Faden hinein?
+  const offen = (k, von) => !k.richtung || (k.richtung === 1 ? k.a : k.b) === von;
+  function alleErreichbar(n, kanten) {
+    for (const rueck of [false, true]) {
+      const da = new Set([0]), q = [0];
+      while (q.length) {
+        const i = q.pop();
+        for (const k of kanten) {
+          if (k.a !== i && k.b !== i) continue;
+          const j = k.a === i ? k.b : k.a;
+          if (!da.has(j) && offen(k, rueck ? j : i)) { da.add(j); q.push(j); }
+        }
+      }
+      if (da.size < n) return false;
+    }
+    return true;
   }
 
   function gegnerStaerke(nr) {
-    const s = Math.min(1, (nr - 1) / 45);
-    return { pause: 3.6 - 2.4 * s, wachstum: 0.65 + 0.6 * s, reserve: 1.45 - 0.35 * s };
+    const s = Math.min(1, (nr - 1) / 45), mehr = Math.log2(1 + Math.max(0, nr - 46) / 25); // danach langsam, aber ohne Ende
+    return { pause: 3.6 - 2.4 * s, wachstum: 0.65 + 0.6 * s + 0.16 * mehr, reserve: 1.45 - 0.35 * s, abwehr: 1 + 0.08 * mehr };
   }
 
   class Spiel {
@@ -85,16 +125,17 @@
       const l = levelBauen(nr), a = Object.assign({ start: 0, wachstum: 0, abwehr: 0 }, ausbau);
       Object.assign(this, l);
       this.ki = gegnerStaerke(nr);
-      this.bonus = { wachstum: 1 + a.wachstum * 0.07, abwehr: 1 + a.abwehr * 0.07 };
-      this.knoten.forEach(k => { if (k.besitzer === 1) k.zahl += a.start * 3; });
+      this.bonus = { wachstum: 1 + wirkung('wachstum', a.wachstum) / 100, abwehr: 1 + wirkung('abwehr', a.abwehr) / 100 };
+      this.knoten.forEach(k => { if (k.besitzer === 1) k.zahl += wirkung('start', a.start); });
       this.sporen = []; this.zeit = 0; this.rest = 0; this.sieger = 0; this.ereignisse = [];
+      this.regen = 0; this.regenIn = 14; this.schwung = [];
       this.denken = []; this.rnd = zufall(nr * 31 + 7);
       for (let i = 2; i <= this.gegner + 1; i++) this.denken[i] = 1.5 + this.rnd() * this.ki.pause;
     }
-    abwehr(k) { return ARTEN[k.art].abwehr * (k.besitzer === 1 ? this.bonus.abwehr : 1); }
+    abwehr(k) { return ARTEN[k.art].abwehr * (k.besitzer === 1 ? this.bonus.abwehr : k.besitzer ? this.ki.abwehr : 1); }
     wachstum(k) {
       if (!k.besitzer) return 0;
-      return ARTEN[k.art].wachstum * (k.besitzer === 1 ? this.bonus.wachstum : this.ki.wachstum);
+      return ARTEN[k.art].wachstum * (k.besitzer === 1 ? this.bonus.wachstum : this.ki.wachstum) * (this.regen > 0 ? REGEN.faktor : 1);
     }
     // Kürzester Weg; unterwegs nur durch eigene Kolonien
     weg(von, nach) {
@@ -148,6 +189,10 @@
     }
     schritt(dt) {
       this.zeit += dt;
+      if (this.regeln.regen) {
+        if (this.regen > 0) this.regen -= dt;
+        else if ((this.regenIn -= dt) <= 0) { this.regen = REGEN.dauer; this.regenIn = REGEN.alle; this.ereignisse.push({ typ: 'regen' }); }
+      }
       for (const k of this.knoten) {
         k.blitz = Math.max(0, k.blitz - dt * 3);
         const max = ARTEN[k.art].max;
@@ -184,9 +229,11 @@
         }
       });
       this.sporen = this.sporen.filter(s => !s.tot);
+      for (const k of this.knoten) if (k.art === 'schleuder' && k.besitzer) this.schleudern(k, dt);
       for (let i = 2; i <= this.gegner + 1; i++) if ((this.denken[i] -= dt) <= 0) {
-        this.denken[i] = this.ki.pause * (0.7 + this.rnd() * 0.6);
-        this.kiZug(i, this.ki.reserve);
+        const art = this.gegnerArt[i], eile = this.schwung[i] > 0 ? 0.35 : art === 'stuermer' ? 0.65 : 1;
+        this.denken[i] = this.ki.pause * (0.7 + this.rnd() * 0.6) * eile;
+        this.kiZug(i, this.ki.reserve, art);
       }
       const da = new Set();
       this.knoten.forEach(k => k.besitzer && da.add(k.besitzer));
@@ -195,6 +242,22 @@
         if (!da.has(1)) this.sieger = -1;
         else if (da.size === 1) this.sieger = 1;
       }
+    }
+    // Schleuderpilze schießen fremde Sporen von den Fäden, die an ihnen hängen
+    schleudern(k, dt) {
+      if ((k.laden = (k.laden || 0) - dt) > 0) return;
+      let best = null, w = SCHUSS.weite;
+      for (const s of this.sporen) {
+        if (s.wem === k.besitzer || s.tot) continue;
+        const ka = this.kanten[s.weg[s.i].kante];
+        if (ka.a !== k.id && ka.b !== k.id) continue;
+        const p = punkt(ka, s.von === ka.a ? s.s : 1 - s.s), d = abstand(p, k);
+        if (d < w) { w = d; best = { s, p }; }
+      }
+      if (!best) return;
+      best.s.tot = true; k.laden = SCHUSS.takt;
+      this.sporen = this.sporen.filter(s => !s.tot);
+      this.ereignisse.push({ typ: 'schuss', von: k.id, x: best.p.x, y: best.p.y, wem: k.besitzer });
     }
     ankunft(s, ziel) {
       const k = this.knoten[ziel];
@@ -211,24 +274,32 @@
         this.ereignisse.push({ typ: 'erobert', knoten: ziel, wem: s.wem, vorher });
       }
     }
-    kiZug(wem, reserve) {
+    kiZug(wem, reserve, art) {
       const mein = this.knoten.filter(k => k.besitzer === wem);
+      // Lauerer sammelt, bis seine Kolonien gut gefüllt sind, und schlägt dann mehrmals schnell zu
+      if (art === 'lauerer') {
+        const voll = mein.reduce((s, k) => s + k.zahl, 0) / (mein.reduce((s, k) => s + ARTEN[k.art].max, 0) || 1);
+        if (this.schwung[wem] > 0) this.schwung[wem]--; else if (voll > 0.6) this.schwung[wem] = 5;
+      }
+      const vorrat = art === 'hueter' ? 12 : 0; // Hüter lässt immer eine Wache zurück
       let best = null;
       const ziele = new Set();
       mein.forEach(k => k.nachbarn.forEach(n => { if (this.knoten[n.zu].besitzer !== wem) ziele.add(n.zu); }));
       ziele.forEach(z => {
         const k = this.knoten[z];
+        if (art === 'lauerer' && k.besitzer && !(this.schwung[wem] > 0)) return;
+        const wache = k.besitzer ? vorrat : 0;
         const nah = mein.filter(m => m.nachbarn.some(n => n.zu === z) && m.zahl > 4 && !m.auftrag).sort((a, b) => b.zahl - a.zahl);
         const schon = this.sporen.filter(s => s.wem === wem && s.weg[s.weg.length - 1].zu === z).length;
-        const noetig = (k.zahl + this.wachstum(k) * 2.5 + 2) * this.abwehr(k) * reserve - schon;
+        const noetig = (k.zahl + this.wachstum(k) * 2.5 + 2) * this.abwehr(k) * reserve * (art === 'stuermer' ? 0.88 : 1) + (k.art === 'schleuder' && k.besitzer ? 8 : 0) - schon;
         if (noetig <= 0) return;
         let summe = 0; const wer = [];
-        for (const m of nah) { if (summe >= noetig) break; wer.push(m); summe += m.zahl * 0.9; }
+        for (const m of nah) { if (summe >= noetig) break; wer.push(m); summe += Math.max(0, m.zahl - wache) * 0.9; }
         if (summe < noetig) return;
-        const wert = (ARTEN[k.art].wachstum + (k.besitzer ? 0.5 : 0)) / (noetig + 6) * (0.8 + this.rnd() * 0.4);
-        if (!best || wert > best.wert) best = { z, wer, wert, anteil: Math.min(1, noetig / summe) };
+        const wert = (ARTEN[k.art].wachstum + (k.besitzer ? (art === 'stuermer' ? 1.4 : art === 'hueter' ? 0.2 : 0.5) : 0)) / (noetig + 6) * (0.8 + this.rnd() * 0.4);
+        if (!best || wert > best.wert) best = { z, wer, wert, anteil: Math.min(1, noetig / summe), wache };
       });
-      if (best) best.wer.forEach(m => this.senden(m.id, best.z, Math.max(0.5, 0.9 * best.anteil), wem));
+      if (best) best.wer.forEach(m => this.senden(m.id, best.z, Math.min(Math.max(0.5, 0.9 * best.anteil), 1 - best.wache / Math.max(m.zahl, best.wache + 1)), wem));
       // Hinterland schickt Nachschub an die Front
       const front = mein.filter(k => k.nachbarn.some(n => this.knoten[n.zu].besitzer !== wem));
       mein.forEach(k => {
@@ -242,8 +313,10 @@
       while (this.rest >= SCHRITT) { this.schritt(SCHRITT); this.rest -= SCHRITT; }
     }
   }
-  const lohn = nr => 20 + nr * 4;
-  const preis = stufe => Math.round(30 * Math.pow(1.32, stufe));
-  const api = { WELT, ARTEN, SCHRITT, Spiel, levelBauen, punkt, zufall, lohn, preis, MAXSTUFE: 12 };
+  const lohn = nr => (20 + nr * 4) * (nr % 10 ? 1 : 3);
+  const preis = stufe => Math.round(30 * Math.pow(1.32, Math.min(stufe, 12))) + Math.max(0, stufe - 12) * 60;
+  // Ab Stufe 12 bringt jede weitere Stufe etwas weniger. Startsporen in Stück, sonst in Prozent
+  function wirkung(was, n) { const viel = Math.min(n, 12), rest = Math.max(0, n - 12); return was === 'start' ? viel * 3 + rest * 2 : viel * 7 + rest * 4; }
+  const api = { WELT, ARTEN, SCHRITT, Spiel, levelBauen, punkt, zufall, lohn, preis, wirkung, gegnerStaerke, REGEN, MAXSTUFE: 25 };
   if (typeof module !== 'undefined') module.exports = api; else root.Regeln = api;
 })(this);
