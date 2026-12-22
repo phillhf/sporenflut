@@ -12,7 +12,7 @@ import android.window.OnBackInvokedDispatcher;
 
 /** Zeigt das Spiel aus den mitgelieferten Dateien an. */
 public class MainActivity extends Activity {
-    private static final int GRUND = 0xFF13211F;
+    private static final int GRUND = 0xFF1D7391;
     private WebView web;
 
     @Override

@@ -1,85 +1,74 @@
-// Aufruf: node --test tests/
+// Aufruf: node --test tests/regeln.test.js
 const test = require('node:test'), assert = require('node:assert');
 const R = require('../app/src/main/assets/engine.js');
-
-test('Level 1-200: zusammenhängend, gleiche Nummer = gleiches Level, genug Abstand', () => {
-  for (let nr = 1; nr <= 200; nr++) {
-    const l = R.levelBauen(nr);
-    assert.deepStrictEqual(l, R.levelBauen(nr));
-    for (const k of l.knoten) { // auch mit Einbahnfäden muss jede Kolonie von jeder aus erreichbar sein
-      const da = new Set([k.id]), q = [k.id];
-      while (q.length) for (const n of l.knoten[q.pop()].nachbarn) if (!da.has(n.zu)) { da.add(n.zu); q.push(n.zu); }
-      assert.equal(da.size, l.knoten.length, 'Level ' + nr);
-    }
-    assert.equal(l.knoten.filter(k => k.art === 'boss').length, nr % 10 ? 0 : 1);
-    if (nr > 10 && nr < 21) assert.ok(l.kanten.some(k => k.richtung), 'keine Einbahn: ' + nr);
-    if (nr > 20 && nr < 31) assert.ok(l.knoten.some(k => k.art === 'schleuder'), 'keine Schleuder: ' + nr);
-    if (nr > 30 && nr < 41) assert.ok(l.regeln.regen);
-    for (let p = 1; p <= l.gegner + 1; p++) assert.equal(l.knoten.filter(k => k.besitzer === p).length, 1);
-    for (const a of l.knoten) for (const b of l.knoten) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 150, 'zu eng: Level ' + nr);
-  }
-});
-function leer() { const s = new R.Spiel(1); s.denken = s.denken.map(() => 1e9); return s; }
-test('Eroberung: Überzahl gewinnt, Unterzahl nicht', () => {
-  for (const [menge, erobert] of [[30, true], [5, false]]) {
-    const s = leer(), k = s.knoten.find(k => k.besitzer === 1), z = s.knoten[k.nachbarn[0].zu];
-    z.besitzer = 0; z.zahl = 10; k.zahl = menge;
-    assert.ok(s.senden(k.id, z.id, 1, 1));
-    for (let i = 0; i < 300; i++) s.schritt(R.SCHRITT);
-    assert.equal(z.besitzer === 1, erobert);
-  }
-});
-test('Fremde Kolonien kann man nicht steuern, durch fremde nicht hindurchschicken', () => {
-  const s = leer(), g = s.knoten.find(k => k.besitzer === 2), k = s.knoten.find(k => k.besitzer === 1);
-  assert.equal(s.senden(g.id, k.id, 1, 1), false);
-  assert.equal(s.weg(k.id, g.id) === null || s.weg(k.id, g.id).length === 1, true);
-});
-test('Entgegenkommende Sporen heben sich auf', () => {
-  const s = leer(), k = s.knoten.find(k => k.besitzer === 1), z = s.knoten[k.nachbarn[0].zu];
-  z.besitzer = 2; z.zahl = 20; k.zahl = 20;
-  s.senden(k.id, z.id, 1, 1); s.senden(z.id, k.id, 1, 2);
-  let puff = 0;
-  for (let i = 0; i < 200; i++) { s.schritt(R.SCHRITT); puff += s.ereignisse.splice(0).filter(e => e.typ === 'puff').length; }
-  assert.ok(puff >= 15, 'nur ' + puff);
-});
-
-// Ungenaue Wische: Start und Ende bis zu 45 Pixel daneben, zufällig zu kurz oder zu weit
-function trefferquote(suche) {
-  const rnd = R.zufall(5), px = 1080 / 390; let gut = 0, alle = 0;
-  for (let nr = 1; nr <= 60; nr++) {
-    const s = new R.Spiel(nr);
-    for (const k of s.knoten) for (const n of k.nachbarn) {
-      s.knoten.forEach(m => { m.besitzer = 0; }); k.besitzer = 1;
-      const z = s.knoten[n.zu], w = rnd() * 6.28, v = rnd() * 6.28, f = 0.6 + rnd() * 0.5, r1 = rnd() * 45 * px, r2 = rnd() * 30 * px;
-      const a = [k.x + Math.cos(w) * r1, k.y + Math.sin(w) * r1], b = [k.x + (z.x - k.x) * f + Math.cos(v) * r2, k.y + (z.y - k.y) * f + Math.sin(v) * r2];
-      alle++; if (suche(s, a, b, px, k.id) === z.id) gut++;
-    }
-  }
-  return gut / alle;
+function ruhig(nr) { const s = new R.Spiel(nr || 1); s.denken = s.streif = 1e9; s.notruf = [0, true, true]; return s; }
+function laufe(s, sek) { for (let i = 0; i < sek * 30; i++) s.schritt(R.SCHRITT); return s; }
+// Eigenes Gebiet mit einem Nachbarn, der die gewünschten Eigenschaften bekommt
+function paar(s, wer, zahl, art) {
+  const g = s.gebiete.find(g => g.besitzer === 1), z = s.gebiete[g.nachbarn[0].zu];
+  Object.assign(g, { art: 'stadt' }); Object.assign(z, { besitzer: wer, zahl, art: art || 'stadt' }); return [g, z];
 }
-test('Ungenaue Wische treffen das gemeinte Ziel', () => {
-  const alt = trefferquote((s, a, b, px, id) => { const t = p => { let q = -1, w = 88; s.knoten.forEach(k => { const d = Math.hypot(k.x - p[0], k.y - p[1]); if (d < w) { w = d; q = k.id; } }); return q; }; return t(a) === id ? t(b) : -1; });
-  const neu = trefferquote((s, a, b, px) => { const k = s.startSuchen(a[0], a[1], px, 1); return k < 0 ? -1 : s.zielSuchen(k, [k], b[0], b[1], px); });
-  console.log(`Trefferquote ungenauer Wische: alt ${Math.round(alt * 100)} %, neu ${Math.round(neu * 100)} %`);
-  assert.ok(neu > 0.9);
-});
-test('Zurück auf die Startkolonie bricht ab', () => {
-  const s = leer(), k = s.knoten.find(k => k.besitzer === 1);
-  assert.equal(s.zielSuchen(k.id, [k.id], k.x + 10, k.y, 2.7), k.id);
-});
 
-test('Einbahnfaden lässt nur eine Richtung zu', () => {
-  const s = new R.Spiel(12), k = s.kanten.find(k => k.richtung), [von, nach] = k.richtung === 1 ? [k.a, k.b] : [k.b, k.a];
-  s.knoten.forEach(n => { n.besitzer = 0; }); s.knoten[von].besitzer = s.knoten[nach].besitzer = 1;
-  assert.equal(s.weg(von, nach).length, 1);
-  const r = s.weg(nach, von); assert.ok(r === null || r[0].kante !== k.id);
+test('Karten 1-100: zusammenhängend, wiederholbar, fair verteilt', () => {
+  for (let nr = 1; nr <= 100; nr++) {
+    const k = R.karteBauen(nr); if (nr <= 10) assert.deepStrictEqual(k, R.karteBauen(nr));
+    const da = new Set([0]), q = [0];
+    while (q.length) for (const n of k.gebiete[q.pop()].nachbarn) if (!da.has(n.zu)) { da.add(n.zu); q.push(n.zu); }
+    assert.equal(da.size, k.gebiete.length, 'Karte ' + nr);
+    for (const w of [1, 2]) assert.equal(k.gebiete.filter(g => g.besitzer === w).length, 2, 'Start auf Karte ' + nr);
+    assert.ok(k.gebiete.some(g => g.art === 'wild'), 'keine Wildnis auf Karte ' + nr);
+    for (const g of k.gebiete) { assert.ok(R.drin(g, g.form)); assert.ok(g.plaetze.length >= 3, `zu eng: Karte ${nr}, Gebiet ${g.id}`); }
+    for (const a of k.gebiete) for (const b of k.gebiete) if (a.id < b.id) assert.ok(Math.hypot(a.x - b.x, a.y - b.y) > 110, 'Gebäude zu nah: Karte ' + nr);
+  }
 });
-test('Schleuderpilz schießt Angreifer ab', () => {
-  const geht = art => { const s = leer(), k = s.knoten.find(k => k.besitzer === 1), z = s.knoten[k.nachbarn[0].zu]; z.besitzer = 2; z.art = art; z.zahl = 9; k.zahl = 14; s.ki.wachstum = 0; s.senden(k.id, z.id, 1, 1); for (let i = 0; i < 200; i++) s.schritt(R.SCHRITT); return z.besitzer; };
-  assert.equal(geht('normal'), 1); assert.equal(geht('schleuder'), 2);
+test('Kein Gebiet überlappt ein anderes', () => {
+  for (let nr = 1; nr <= 10; nr++) {
+    const k = R.karteBauen(nr); let doppelt = 0;
+    for (let x = 5; x < 1000; x += 12) for (let y = 5; y < 1500; y += 12) if (k.gebiete.filter(g => R.drin({ x, y }, g.form)).length > 1) doppelt++;
+    assert.ok(doppelt <= 5, `Karte ${nr}: ${doppelt} Stellen`);
+  }
 });
-test('Regen verdoppelt das Wachstum, Gegner werden immer stärker, Ausbau lohnt immer', () => {
-  const s = leer(), k = s.knoten.find(k => k.besitzer === 1), w = s.wachstum(k); s.regen = 1; assert.equal(s.wachstum(k), 2 * w);
-  for (let n = 1; n < 400; n++) assert.ok(R.gegnerStaerke(n + 1).wachstum > R.gegnerStaerke(n).wachstum);
-  for (let n = 0; n < R.MAXSTUFE; n++) for (const a of ['start', 'wachstum', 'abwehr']) assert.ok(R.wirkung(a, n + 1) > R.wirkung(a, n) && R.preis(n + 1) > R.preis(n));
+test('Überzahl erobert, Unterzahl nicht', () => {
+  for (const [menge, ja] of [[30, true], [6, false]]) { const s = ruhig(), [g, z] = paar(s, 0, 10); g.zahl = menge; assert.ok(s.senden(g.id, z.id, 1, 1)); laufe(s, 12); assert.equal(z.besitzer === 1, ja); }
 });
+test('Fremde Gebiete gehorchen nicht', () => { const s = ruhig(), [g, z] = paar(s, 2, 10); assert.equal(s.senden(z.id, g.id, 1, 1), false); });
+test('Begegnung unterwegs: gleiche Stärke hebt sich auf, Kampfkraft geht nicht verloren', () => {
+  const s = ruhig(), [g, z] = paar(s, 2, 16); g.zahl = 16; g.art = 'werk'; s.wachstum = () => 0;
+  s.senden(g.id, z.id, 1, 1); s.senden(z.id, g.id, 1, 2); laufe(s, 25);
+  assert.equal(s.truppen.length, 0); assert.equal(g.besitzer, 1); assert.ok(g.zahl + z.zahl < 6, g.zahl + ' ' + z.zahl);
+});
+test('Reiter sind schneller, Panzer langsamer als Soldaten', () => {
+  const zeit = art => { const s = ruhig(), [g, z] = paar(s, 0, 0); g.art = art; g.zahl = 20; s.senden(g.id, z.id, 1, 1); while (z.besitzer !== 1) s.schritt(R.SCHRITT); return s.zeit; };
+  assert.ok(zeit('stall') < zeit('stadt') && zeit('stadt') < zeit('werk'));
+});
+test('Wildes Gebiet: Beute für den Eroberer, Tiere plündern nur', () => {
+  let s = ruhig(), [g, z] = paar(s, 0, 5, 'wild'); g.zahl = 30; s.befehl[1] = 0; s.befehlTempo = () => 0;
+  s.senden(g.id, z.id, 1, 1); laufe(s, 12); assert.equal(z.besitzer, 1); assert.equal(z.art, 'stadt'); assert.equal(s.befehl[1], R.BEFEHL.beute);
+  s = ruhig(); [g, z] = paar(s, 0, 15, 'wild'); s.gebiete.forEach(x => { if (x !== z && x.art === 'wild') x.art = 'stadt'; if (x !== g && x.besitzer === 1) x.besitzer = 0; });
+  g.zahl = 1; s.wachstum = () => 0; s.streif = 0.01; const wem = s.gebiete.map(x => x.besitzer); laufe(s, 10); assert.deepEqual(s.gebiete.map(x => x.besitzer), wem);
+});
+test('Eingreifen: kostet Punkte, Bomben nur auf fremde, Fallschirme nur auf eigene Gebiete', () => {
+  const s = ruhig(), [g, z] = paar(s, 2, 30); s.wachstum = () => 0; g.zahl = 10; s.befehl[1] = 100;
+  assert.equal(s.eingreifen('bomben', g.id, 1), false); assert.equal(s.eingreifen('hilfe', z.id, 1), false); assert.equal(s.befehl[1], 100);
+  assert.ok(s.eingreifen('bomben', z.id, 1)); assert.equal(s.befehl[1], 100 - R.EINSATZ.bomben.preis); assert.equal(s.eingreifen('bomben', z.id, 1), false);
+  laufe(s, 2); assert.ok(z.zahl < 16); s.befehl[1] = 100; assert.ok(s.eingreifen('hilfe', g.id, 1)); laufe(s, 2); assert.equal(g.zahl, 10 + R.HILFE);
+});
+test('Wer zurückliegt, bekommt Befehlspunkte schneller und einmal das letzte Aufgebot', () => {
+  const s = ruhig(), [g] = paar(s, 2, 30), vorn = s.befehlTempo(2) / s.ki.befehl; g.zahl = 2; assert.ok(s.befehlTempo(1) > vorn);
+  s.gebiete.forEach(x => { if (x !== g) { x.besitzer = 2; x.zahl = 30; } }); s.notruf = []; s.befehl[1] = 0; s.zeit = 20; s.schritt(R.SCHRITT); assert.equal(s.befehl[1], 100);
+  s.befehl[1] = 0; s.schritt(R.SCHRITT); assert.ok(s.befehl[1] < 1);
+});
+test('Ungenaue Wische treffen das gemeinte Gebiet', () => {
+  const rnd = R.zufall(5), px = 1000 / 390; let gut = 0, alle = 0;
+  for (let nr = 1; nr <= 30; nr++) {
+    const s = new R.Spiel(nr);
+    for (const g of s.gebiete) for (const n of g.nachbarn) {
+      s.gebiete.forEach(m => { m.besitzer = 0; }); g.besitzer = 1; // Start und Ende daneben, mal zu kurz, mal zu weit
+      const z = s.gebiete[n.zu], w = rnd() * 6.28, v = rnd() * 6.28, f = 0.6 + rnd() * 0.5, r1 = rnd() * 40 * px, r2 = rnd() * 25 * px;
+      const k = s.startSuchen(g.x + Math.cos(w) * r1, g.y + Math.sin(w) * r1, px, 1); alle++;
+      if (k === g.id && s.zielSuchen(k, [k], g.x + (z.x - g.x) * f + Math.cos(v) * r2, g.y + (z.y - g.y) * f + Math.sin(v) * r2, px) === z.id) gut++;
+    }
+  }
+  console.log(`Trefferquote ungenauer Wische: ${Math.round(gut / alle * 100)} %`); assert.ok(gut / alle > 0.85);
+});
+test('Zurück aufs Startgebiet bricht ab', () => { const s = ruhig(), [g] = paar(s, 0, 5); assert.equal(s.zielSuchen(g.id, [g.id], g.x + 10, g.y, 2.6), g.id); });

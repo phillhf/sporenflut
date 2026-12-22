@@ -1,23 +1,21 @@
-# Sporenflut
+# Spielzeugkrieg (Arbeitstitel)
 
-Strategiespiel in Echtzeit für Android: Pilzkolonien erobern den Wald über ein Netz aus Myzelfäden.
+Strategiespiel in Echtzeit für Android: Rot gegen Blau auf einer Spielzeuginsel. Nachfolger von Sporenflut, derzeit als Testversion.
 Ohne Werbung, ohne Internet, ohne Berechtigungen.
 
 ## Installation
 APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Ab Android 8.
 
 ## Spielweise
-- Von einer eigenen (goldenen) Kolonie zu einer anderen wischen: Sporen greifen an oder verstärken.
-- Über mehrere eigene Kolonien wischen: Sie schicken gemeinsam.
-- Sporen laufen nur über Myzelfäden. Gegnerische Sporen auf demselben Faden heben sich auf.
-- Brutpilze wachsen schneller, Wehrpilze im Steinring halten mehr aus.
-- Ab Level 11 gibt es Einbahnfäden, ab 21 Schleuderpilze, ab 31 Regen, danach gemischt.
-- Jedes zehnte Level hat einen Riesenpilz und bringt dreimal so viel Tau.
-- Gegner spielen verschieden: Einer greift ständig an, einer verschanzt sich, einer sammelt und schlägt dann zu.
-- Siege bringen Tau für den Ausbau von Startsporen, Wachstum und Abwehr.
+- Vom eigenen Gebiet in ein Nachbargebiet wischen: Truppen greifen an oder verstärken.
+- Über mehrere eigene Gebäude wischen: Sie schicken gemeinsam.
+- Gebäude: Stadt, Kaserne (mehr Nachschub), Burg (hält viel aus), Reiterhof (schnelle Reiter), Panzerwerk (langsame, starke Panzer).
+- Wilde Gebiete: Aufzieh-Dinos plündern Nachbarn. Wer sie besiegt, bekommt Truppen und Befehlspunkte.
+- Eingreifen: Bomben auf fremde, Fallschirmjäger in eigene Gebiete. Wer zurückliegt, bekommt Befehlspunkte schneller.
 
 ## Aufbau
 - `app/src/main/assets/engine.js` – Regeln, Levelerzeugung, Gegner
+- `app/src/main/assets/bilder.js` – gezeichnete Figuren und Gebäude
 - `app/src/main/assets/game.js`, `index.html` – Anzeige, Steuerung, Menüs
 - `app/src/main/java/…/MainActivity.java` – Android-Hülle
 

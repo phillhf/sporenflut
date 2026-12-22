@@ -1,42 +1,29 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Sporenflut</title>
+<title>Spielzeugkrieg</title>
 <style>
-:root{--boden:#13211f;--moos:#1e332c;--moos2:#2b463b;--licht:#f3ecd6;--matt:#a9b8a6;--gold:#ffb52e;--dunkel:#2a1c02}
+:root{--boden:#0f3a4c;--tafel:#123445;--taste:#1f5066;--licht:#fff8e6;--matt:#a9cbd6;--gold:#ffd23f;--dunkel:#2b2100;--rot:#e8402f;--blau:#2f74ea}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--boden);color:var(--licht);font:17px/1.4 system-ui,Roboto,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
 [hidden]{display:none!important}
-button{font:inherit;color:inherit;border:0;background:var(--moos2);border-radius:14px;min-height:50px;padding:10px 20px;font-weight:600}
+button{font:inherit;color:inherit;border:0;background:var(--taste);border-radius:14px;min-height:50px;padding:10px 20px;font-weight:600}
 button:active{transform:translateY(2px)}
 button:focus-visible{outline:3px solid var(--licht);outline-offset:2px}
-button:disabled{opacity:.42}
 .haupt{background:var(--gold);color:var(--dunkel);font-size:20px;min-height:60px}
-h1,h2{font-family:"Noto Serif",Georgia,serif;font-weight:700;margin:0;line-height:1.1;text-wrap:balance}
-h1{font-size:clamp(44px,14vw,68px);letter-spacing:-.02em}
+h1,h2{font-family:"Roboto Condensed","sans-serif-condensed","Arial Narrow",sans-serif;font-weight:900;text-transform:uppercase;margin:0;line-height:1.05;text-wrap:balance}
+h1{font-size:clamp(40px,14vw,64px);color:var(--gold);text-shadow:0 4px 0 #0009}
 h2{font-size:32px}
 p{margin:0}
 .matt{color:var(--matt)}
 .schirm{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:24px 20px}
 .schirm>*{width:100%;max-width:440px}
-#start{background:linear-gradient(transparent 35%,#13211fe6 58%);justify-content:flex-end;gap:12px;text-align:left}
-#start h1{margin-bottom:4px}#start .matt{margin-bottom:14px}
+#start{background:linear-gradient(transparent 30%,#0b2a38ee 60%);justify-content:flex-end;gap:12px}
+#start .matt{margin-bottom:10px}
 .paar{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-#levelwahl,#ausbau{background:var(--boden);gap:18px}
-.kopf{display:flex;justify-content:space-between;align-items:center;gap:12px}
-.tau{font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tau::before{content:"";display:inline-block;width:12px;height:12px;margin-right:8px;background:#9fe3f2;border-radius:0 50% 50% 50%;transform:rotate(45deg)}
-#raster{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;overflow-y:auto;touch-action:pan-y;align-content:start;flex:1;min-height:0}
-#raster button{padding:0;min-height:56px;border-radius:50% 50% 14px 14px;font-variant-numeric:tabular-nums}
-#raster .neu{background:var(--gold);color:var(--dunkel)}
-#raster .boss{box-shadow:inset 0 0 0 3px #e8508a}
-#stufen{display:flex;flex-direction:column;gap:12px;overflow-y:auto;touch-action:pan-y;flex:1;min-height:0}
-.stufe{background:var(--moos);border-radius:16px;padding:16px;display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center}
-.stufe b{font-size:19px}.stufe button{grid-row:1/3;grid-column:2;min-width:96px}
-.stufe .matt{font-size:15px}
-.balken{grid-column:1/3;height:6px;border-radius:3px;background:var(--moos2);margin-top:8px;overflow:hidden}
-.balken i{display:block;height:100%;background:var(--gold)}
+.seite{color:#fff;font-size:22px;font-weight:800;min-height:84px;border-radius:18px;box-shadow:inset 0 -7px 0 #0004}
+#rot{background:var(--rot)}#blau{background:var(--blau)}
 #hud{position:fixed;inset:0;pointer-events:none}
 #hud>*{position:absolute}
 #hud button{pointer-events:auto}
@@ -44,30 +31,36 @@ p{margin:0}
 #pauseKnopf::before{content:"";display:block;width:16px;height:18px;margin:auto;border:solid var(--licht);border-width:0 5px}
 #lage{left:76px;right:16px;top:10px}
 #lage span{font-weight:700}
-#anteile{display:flex;height:10px;border-radius:5px;overflow:hidden;background:var(--moos2);margin-top:5px}
-#menge{bottom:12px;left:50%;transform:translateX(-50%);display:flex;background:var(--moos);border-radius:16px;padding:4px;width:min(300px,calc(100% - 32px))}
-#menge button{flex:1;background:none;padding:6px;min-height:48px;border-radius:12px;color:var(--matt)}
-#menge button[aria-pressed=true]{background:var(--licht);color:var(--boden)}
-#hinweis{left:20px;right:20px;top:72px;text-align:center;font-weight:600;text-shadow:0 1px 6px #000a}
-#fenster{justify-content:center;background:#0a1412cc}
-#fenster>div{background:var(--moos);border-radius:22px;padding:26px 22px;display:flex;flex-direction:column;gap:12px}
+#anteile{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--taste);margin-top:5px}
+#hinweis{left:16px;right:16px;top:64px;text-align:center;font-weight:700;text-shadow:0 1px 5px #000c,0 0 2px #000}
+#unten{left:12px;right:12px;bottom:12px;max-width:520px;margin:auto;display:grid;grid-template-columns:96px 1fr 96px;gap:8px 10px}
+#befehl{grid-column:1/4;height:12px;border-radius:6px;background:#0b2a38cc;overflow:hidden}
+#befehl i{display:block;height:100%;width:0;background:var(--gold)}
+.griff{min-height:76px;padding:4px;font-size:14px;line-height:1.15;box-shadow:inset 0 -5px 0 #0004}
+.griff svg{display:block;margin:0 auto 2px;width:36px;height:36px}
+.griff[aria-disabled=true]{opacity:.45}
+.griff[aria-pressed=true]{background:var(--gold);color:var(--dunkel)}
+#menge{display:flex;flex-direction:column;background:var(--tafel);border-radius:14px;padding:4px}
+#menge button{flex:1;background:none;padding:0 6px;min-height:34px;border-radius:10px;color:var(--matt)}
+#menge button[aria-pressed=true]{background:var(--licht);color:var(--tafel)}
+#fenster{justify-content:center;background:#08202bcc}
+#fenster>div{background:var(--tafel);border-radius:22px;padding:26px 22px;display:flex;flex-direction:column;gap:12px}
 </style></head><body>
 <canvas id="feld"></canvas>
 <div id="hud" hidden>
   <button id="pauseKnopf" aria-label="Pause"></button>
   <div id="lage"><span id="levelname"></span><div id="anteile"></div></div>
   <p id="hinweis"></p>
-  <div id="menge"><button data-m="0.5">Hälfte senden</button><button data-m="1">Alle senden</button></div>
+  <div id="unten"><div id="befehl"><i></i></div>
+    <button class="griff" id="bomben"><svg viewBox="0 0 36 36"><circle cx="16" cy="22" r="11" fill="#15141b"/><path d="M22 13l4-4" stroke="#15141b" stroke-width="5"/><path d="M26 9q3-5 7-2" stroke="#e8a33a" stroke-width="2.5" fill="none"/><circle cx="33" cy="7" r="2.6" fill="#ff5a36"/><path d="M10 20q1-5 5-6" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/></svg>Bomben</button>
+    <div id="menge"><button data-m="0.5">Hälfte</button><button data-m="1">Alle</button></div>
+    <button class="griff" id="hilfe"><svg viewBox="0 0 36 36"><path d="M3 17C4 1 32 1 33 17q-5-4-10 0-5-4-10 0-5-4-10 0z" fill="#fff" stroke="#15141b" stroke-width="2"/><path d="M4 17l13 13M32 17L19 30M13 17l4 12M23 17l-4 12" stroke="#15141b" stroke-width="1.6"/><rect x="13" y="26" width="10" height="9" rx="2" fill="#c98a4b" stroke="#15141b" stroke-width="2"/></svg>Fallschirme</button></div>
 </div>
 <main id="start" class="schirm">
-  <h1>Sporenflut</h1><p class="matt">Dein Myzel gegen den Rest des Waldes.</p>
-  <button class="haupt" id="weiter"></button>
-  <div class="paar"><button id="zuLevel">Level</button><button id="zuAusbau">Ausbau</button></div>
+  <h1>Spielzeug<br>krieg</h1><p class="matt">Erobere die ganze Insel. Für wen kämpfst du?</p>
+  <div class="paar"><button class="seite" id="rot">Rot</button><button class="seite" id="blau">Blau</button></div>
   <div class="paar"><button id="ton"></button><button id="datenschutz">Datenschutz</button></div>
 </main>
-<section id="levelwahl" class="schirm" hidden><div class="kopf"><h2>Level</h2><button class="zurueck">Zurück</button></div><div id="raster"></div></section>
-<section id="ausbau" class="schirm" hidden><div class="kopf"><h2>Ausbau</h2><button class="zurueck">Zurück</button></div>
-  <p><span class="tau" id="tau"></span> <span class="matt">Tau. Du bekommst ihn für jeden Sieg.</span></p><div id="stufen"></div></section>
 <section id="fenster" class="schirm" hidden><div><h2 id="fTitel"></h2><p id="fText" class="matt"></p><button class="haupt" id="f1"></button><button id="f2"></button><button id="f3"></button></div></section>
-<script src="engine.js"></script><script src="game.js"></script>
+<script src="engine.js"></script><script src="bilder.js"></script><script src="game.js"></script>
 </body></html>
