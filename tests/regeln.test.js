@@ -72,3 +72,19 @@ test('Ungenaue Wische treffen das gemeinte Gebiet', () => {
   console.log(`Trefferquote ungenauer Wische: ${Math.round(gut / alle * 100)} %`); assert.ok(gut / alle > 0.85);
 });
 test('Zurück aufs Startgebiet bricht ab', () => { const s = ruhig(), [g] = paar(s, 0, 5); assert.equal(s.zielSuchen(g.id, [g.id], g.x + 10, g.y, 2.6), g.id); });
+test('Weltkarte: alles erreichbar, auch ohne die Hauptstadt, jedes Feld mit eigenem Namen', () => {
+  const w = R.weltBauen(), da = new Set([w.heimat]), q = [w.heimat]; assert.ok(w.gebiete.length >= 28);
+  while (q.length) for (const n of w.gebiete[q.pop()].nachbarn) if (n.zu !== w.haupt && !da.has(n.zu)) { da.add(n.zu); q.push(n.zu); }
+  assert.equal(da.size, w.gebiete.length - 1); assert.equal(new Set(w.gebiete.map(g => g.name)).size, w.gebiete.length);
+});
+test('Schwierigkeit steigt Stufe für Stufe, lässt nach Niederlagen nach, jede Mission ist spielbar', () => {
+  for (let s = 1; s < 200; s++) { const a = R.plan(s).ki, b = R.plan(s + 1).ki; assert.ok(b.pause < a.pause && b.wachstum > a.wachstum, 'Stufe ' + s); assert.ok(R.plan(s, 2).ki.pause > a.pause && R.plan(s, 2).ki.wachstum < a.wachstum); }
+  for (const g of R.weltBauen().gebiete) for (const s of [1, 5, 12, 20, 31]) {
+    const p = R.plan(s, 0, s === 31), k = new R.Spiel(1000 + g.id * 7, p); assert.ok(Math.abs(k.gebiete.length - p.gross) <= 1);
+    for (const w of [1, 2]) assert.ok(k.gebiete.some(x => x.besitzer === w)); for (const x of k.gebiete) { assert.ok(x.plaetze.length >= 3); assert.ok(x.art === 'stadt' || p.arten.includes(x.art) || p.finale); }
+  }
+});
+test('Was noch nicht freigeschaltet ist, geht nicht', () => {
+  const s = new R.Spiel(5, R.plan(1)), g = s.gebiete.find(g => g.besitzer === 1), f = s.gebiete.find(g => g.besitzer === 2); s.befehl = [0, 100, 100];
+  assert.equal(s.eingreifen('hilfe', g.id, 1), false); assert.equal(s.eingreifen('bomben', f.id, 1), false); assert.equal(s.eingreifen('bomben', g.id, 2), false);
+});

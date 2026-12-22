@@ -7,6 +7,9 @@ Ohne Werbung, ohne Internet, ohne Berechtigungen.
 APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Ab Android 8.
 
 ## Spielweise
+- Feldzug: Auf der Weltkarte ein Nachbarfeld angreifen. Bei Sieg bekommt es die eigene Farbe, bei Niederlage die des Gegners. Zuletzt fällt die Hauptstadt.
+- Endlos: Insel für Insel wird es etwas schwerer.
+- Neue Gebäude und Fähigkeiten kommen nach und nach dazu. Nach Niederlagen lässt der Gegner nach.
 - Vom eigenen Gebiet in ein Nachbargebiet wischen: Truppen greifen an oder verstärken.
 - Über mehrere eigene Gebäude wischen: Sie schicken gemeinsam.
 - Gebäude: Stadt, Kaserne (mehr Nachschub), Burg (hält viel aus), Reiterhof (schnelle Reiter), Panzerwerk (langsame, starke Panzer).
@@ -16,6 +19,7 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 ## Aufbau
 - `app/src/main/assets/engine.js` – Regeln, Levelerzeugung, Gegner
 - `app/src/main/assets/bilder.js` – gezeichnete Figuren und Gebäude
+- `app/src/main/assets/welt.js` – Weltkarte des Feldzugs
 - `app/src/main/assets/game.js`, `index.html` – Anzeige, Steuerung, Menüs
 - `app/src/main/java/…/MainActivity.java` – Android-Hülle
 

@@ -132,5 +132,13 @@
     form(g, '#0002', oval(x, y, gr * 0.6, gr * 0.22)); form(g, '#8a5a2e', kasten(x - gr * 0.1, y - gr * 0.4, gr * 0.2, gr * 0.42, 1), 2);
     for (let i = 0; i < 3; i++) { const b = gr * (0.56 - i * 0.12), o = y - gr * (0.3 + i * 0.36); form(g, i % 2 ? f[0] : f[1], eck(x - b, o, x, o - gr * 0.58, x + b, o), 2.2); }
   }
-  root.Bilder = { F, farbe, FIGUREN, HAEUSER, baum, stern, form, oval };
+  function pfad(punkte, zu) { const p = new Path2D(); punkte.forEach((q, i) => p[i ? 'lineTo' : 'moveTo'](q.x, q.y)); if (zu) p.closePath(); return p; }
+  const MEER = '#1d7391';
+  function untergrund(g, pfade, kueste, rnd, k, anzahl) { // Meer, flaches Wasser und die dicke Kante der Pappinsel
+    g.fillStyle = MEER; g.fillRect(-1000, -1000, 4000, 5000); g.lineJoin = g.lineCap = 'round';
+    for (let i = 0; i < anzahl; i++) { const x = rnd() * 1400 - 200, y = rnd() * (anzahl > 200 ? 2500 : 2100) - 300 * (anzahl < 200), r = 14 + rnd() * 16; g.strokeStyle = '#ffffff1f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x - r / 2, y - 9, x, y); g.quadraticCurveTo(x + r / 2, y - 9, x + r, y); g.stroke(); }
+    for (const [b, f] of [[104, '#2585a2'], [62, '#3fa0b6'], [26, '#8ed0d3']]) { g.strokeStyle = f; g.lineWidth = b * k; kueste.forEach(p => g.stroke(p)); }
+    for (let t = 20 * k; t > 0; t -= 2) { g.save(); g.translate(0, t); g.fillStyle = g.strokeStyle = t > 16 * k ? '#0e4557' : '#8d6a3e'; g.lineWidth = 5; pfade.forEach(p => { g.fill(p); g.stroke(p); }); g.restore(); }
+  }
+  root.Bilder = { pfad, MEER, untergrund, F, farbe, FIGUREN, HAEUSER, baum, stern, form, oval };
 })(this);
