@@ -429,6 +429,13 @@
   }
 
   // ---------- Ausbauen in der Schlacht ----------
+  // Wirkung gegenüber der Stadt, direkt aus den Spielwerten gerechnet
+  function wirkung(art) {
+    const a = R.ARTEN[art], s = R.ARTEN.stadt, z = [];
+    for (const [w, name] of [['wachstum', 'Soldaten'], ['abwehr', 'Abwehr']]) { const p = Math.round((a[w] / s[w] - 1) * 10) * 10; if (p) z.push([p > 0, `${p > 0 ? '+' : '−'}${Math.abs(p)} % ${name}`]); }
+    if (art === 'turm') z.unshift([true, 'Schießt selbst']);
+    return z.sort((x, y) => y[0] - x[0]);
+  }
   function bauZeigen() {
     const k = $('bau'), g = spiel && spiel.gebiete[bauId]; if (!g || g.besitzer !== 1 || g.art !== 'stadt' || !laeuft || spiel.sieger) { bauId = -1; k.hidden = true; if (spiel) spiel.halt = -1; return; }
     spiel.halt = bauId;
@@ -436,9 +443,9 @@
       k.dataset.id = bauId; k.innerHTML = ''; k.hidden = false;
       for (const art of spiel.bau) {
         const b = document.createElement('button'), l = document.createElement('canvas'), n = spiel.bauPreis(art, 1); l.width = l.height = 144; const c2 = l.getContext('2d'); c2.scale(1.05, 1.05); c2.translate(68, 105); Z.HAEUSER[art](c2, F[1]);
-        b.append(l, { kaserne: 'Kaserne', burg: 'Burg', turm: 'Turm' }[art]); const p = document.createElement('b'); p.textContent = n; b.append(p); b.dataset.art = art; b.setAttribute('aria-label', `${R.ARTEN[art].name} für ${n} Soldaten bauen`); b.onclick = () => { if (spiel.bauen(bauId, art, 1)) { bauId = -1; bauZeigen(); } }; k.append(b);
+        b.append(l, { kaserne: 'Kaserne', burg: 'Burg', turm: 'Turm' }[art]); const p = document.createElement('b'); p.textContent = n; b.append(p); const wirkt = wirkung(art); for (const [gut, t] of wirkt) { const s = document.createElement('small'); s.textContent = t; if (gut) s.className = 'gut'; b.append(s); } b.dataset.art = art; b.setAttribute('aria-label', `${R.ARTEN[art].name} für ${n} Soldaten bauen: ${wirkt.map(z => z[1]).join(', ')}`); b.onclick = () => { if (spiel.bauen(bauId, art, 1)) { bauId = -1; bauZeigen(); } }; k.append(b);
       }
-      const o = { x: OX + g.x * M / dpr, y: OY + g.y * M / dpr }, w = k.offsetWidth, h = k.offsetHeight, hoch = o.y - 62 * M / dpr - h; k.style.left = Math.max(8, Math.min(B - w - 8, o.x - w / 2)) + 'px'; k.style.top = (hoch > 70 ? hoch : o.y + 70 * M / dpr) + 'px';
+      const o = { x: OX + g.x * M / dpr, y: OY + g.y * M / dpr }, w = k.offsetWidth, h = k.offsetHeight, hoch = o.y - 62 * M / dpr - h; k.style.left = Math.max(8, Math.min(B - w - 8, o.x - w / 2)) + 'px'; k.style.top = (hoch > 70 ? hoch : Math.max(70, Math.min(o.y + 70 * M / dpr, $('unten').offsetTop - h - 8))) + 'px';
     }
     k.querySelectorAll('button').forEach(b => { b.disabled = g.zahl < spiel.bauPreis(b.dataset.art, 1) + 1; });
   }

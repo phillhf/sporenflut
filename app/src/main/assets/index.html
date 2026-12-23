@@ -43,7 +43,7 @@ p{margin:0}
 #general canvas{position:static;display:block;width:46px;height:46px;margin:5px;border-radius:50%;background:var(--taste);opacity:.55}#general.bereit canvas{opacity:1}
 #general.bereit{animation:puls 1.1s ease-in-out infinite}@keyframes puls{50%{box-shadow:0 0 0 6px #ffd23f66}}@media(prefers-reduced-motion:reduce){#general.bereit{animation:none}}
 #bau{display:flex;gap:6px;padding:6px;border-radius:16px;background:var(--tafel);box-shadow:0 4px 18px #0008;pointer-events:auto}
-#bau button{width:82px;padding:4px 2px 6px;font-size:14px;line-height:1.2}#bau canvas{position:static;display:block;width:48px;height:48px;margin:0 auto}#bau b{display:block;color:var(--gold)}#bau button:disabled{opacity:.45}
+#bau button{width:min(108px,calc((100vw - 40px)/3));display:flex;flex-direction:column;align-items:center;padding:4px 2px 8px;font-size:14px;line-height:1.2}#bau canvas{position:static;display:block;width:48px;height:48px;margin:0 auto}#bau b{display:block;color:var(--gold)}#bau small{font-size:12px;font-weight:600;line-height:1.3;color:var(--licht)}#bau .gut{color:#8fe388}#bau button:disabled{opacity:1}#bau button:disabled :is(canvas,b){opacity:.4}
 #lage span{font-weight:700;display:block;white-space:nowrap;font-size:clamp(13px,4.1vw,17px);line-height:24px}
 #anteile{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--taste);margin-top:5px}
 #hinweis{left:16px;right:16px;top:66px;text-align:center;font-weight:700;text-shadow:0 1px 5px #000c,0 0 2px #000}
