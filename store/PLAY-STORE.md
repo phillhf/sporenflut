@@ -30,12 +30,12 @@ SHA-256 des Schlüssels: `AA:5F:D9:A4:1F:12:1D:0F:62:5B:BA:FB:B2:94:9C:D7:FC:AC:
 | Datenschutzerklärung | `https://github.com/phillhf/sporenflut/blob/main/docs/DATENSCHUTZ.md` |
 | App-Zugriff | Alles ohne Anmeldung nutzbar |
 | Werbung | Nein |
-| Datensicherheit | Erhebt und teilt keine Daten |
+| Datensicherheit | Seit 0.4.0 (Mehrspieler): Daten erhoben: Ja, Typen „Name“ (Spielername) und „Andere Aktionen“ (Spielzüge); beide nicht geteilt, nur sitzungsspezifisch verarbeitet, freiwillig, Zweck „Funktionen der App“. Übertragung nicht verschlüsselt. Kein Konto. Löschen auf Anfrage: Nein, aber automatische Löschung innerhalb von 90 Tagen. Im Store steht damit weiter „Keine Datenerfassung angegeben“ |
 | Zielgruppe | 13 Jahre und älter (jüngere Gruppen lösen Googles strengere Familienregeln aus) |
-| Einstufung (IARC) | Kategorie Spiel; Gewalt: Ja, gegen Menschen (Soldaten) und gegen nicht-menschliche Figuren (Dinos, Roboter, Panzer), jeweils fantastisch, kindgerecht, unrealistisch, häufig aus Entfernung, kein Blut, kein realistisches Kriegsszenario; ergibt USK 6 (neu ausgefüllt am 23.12.2026); Sexualität, Sprache, Drogen, Glücksspiel, Käufe, Austausch zwischen Nutzern, Standort: jeweils Nein |
+| Einstufung (IARC) | Kategorie Spiel; Gewalt: Ja, gegen Menschen (Soldaten) und gegen nicht-menschliche Figuren (Dinos, Roboter, Panzer), jeweils fantastisch, kindgerecht, unrealistisch, häufig aus Entfernung, kein Blut, kein realistisches Kriegsszenario; ergibt USK 6 (zuletzt ausgefüllt am 23.12.2026 für 0.4.0); Sexualität, Sprache, Drogen, Glücksspiel, Käufe, Austausch zwischen Nutzern, Standort: jeweils Nein |
 | Nachrichten, Gesundheit, Finanzen, Behörde | Nein |
 
-**Vor dem Einreichen von 0.4.0** (Mehrspieler, noch nicht eingereicht): „Austausch zwischen Nutzern“ in der Einstufung und die Angaben zur Datensicherheit neu prüfen, weil Spielername und Spielzüge direkt an Mitspieler gehen. Der neue Beschreibungstext gilt erst ab dieser Version.
+„Austausch zwischen Nutzern“ bleibt trotz Mehrspieler bei Nein: Googles Hilfe nimmt einen Mehrspielermodus ohne Chat und ohne geteilte Inhalte ausdrücklich aus. Kommt je ein Chat dazu, muss hier Ja stehen.
 
 Der Hinweis zum Datenschutz muss auch in der App stehen: seit 0.2.1 im Startmenü unter „Datenschutz“.
 Der IARC-Fragebogen setzt die Zustimmung zu den IARC-Nutzungsbedingungen voraus. Beim Store-Eintrag fragt Google, ob Grafiken mit KI erstellt wurden.
