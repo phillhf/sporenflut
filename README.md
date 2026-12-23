@@ -1,7 +1,7 @@
 # Island Generals: Red vs Blue
 
 Strategiespiel in Echtzeit für Android: Rot gegen Blau auf einer Spielzeuginsel. Bis Version 0.2.1 hieß das Spiel Sporenflut, daher der Name des Repos.
-Ohne Werbung, ohne Internet, ohne Berechtigungen.
+Ohne Werbung, ohne Konto, ohne Server. Allein spielt man ganz ohne Internet. Im Mehrspieler verbinden sich die Handys direkt miteinander.
 
 ## Installation
 APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Installation aus dieser Quelle erlauben. Ab Android 8.
@@ -26,17 +26,29 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 - Sammlung: Erfolge und neues Aussehen für die eigene Armee.
 - Eingreifen: Bomben auf fremde, Fallschirmjäger in eigene Gebiete. Wer zurückliegt, bekommt Befehlspunkte schneller.
 
+## Mehrspieler
+Ab 0.4.0-test1, noch in der Erprobung:
+- 2 bis 4 Handys, jeder gegen jeden, jeder mit eigener Farbe. Einer tippt auf „Spiel eröffnen“, die anderen auf „Beitreten“.
+- Bluetooth: Handys nah beieinander. Bis Android 11 müssen sie vorher in den Bluetooth-Einstellungen gekoppelt sein, weil das Spiel den Standort nicht abfragt.
+- WLAN: alle im selben Netz oder im Hotspot eines Handys. Ein Internetzugang ist nicht nötig.
+- Karten mit 30, 40 oder 50 Gebieten (im Feldzug höchstens 17). Zwei Finger zoomen, neben dem eigenen Land wischen schiebt die Karte.
+- Gerecht: Werkstatt zählt nicht, alle sechs Generäle stehen jedem offen, alle starten gleich stark.
+- Reißt die Verbindung ab, wartet das Spiel und verbindet sich neu. Der Gastgeber kann auch ohne den Verschwundenen weiterspielen.
+- Alle Handys brauchen dieselbe Version.
+
 ## Aufbau
 - `app/src/main/assets/engine.js` – Regeln, Levelerzeugung, Gegner
 - `app/src/main/assets/bilder.js` – gezeichnete Figuren und Gebäude
 - `app/src/main/assets/welt.js` – Weltkarte des Feldzugs
 - `app/src/main/assets/game.js`, `index.html` – Anzeige, Steuerung, Menüs
+- `app/src/main/assets/runde.js`, `mehrspieler.js` – Mehrspieler: Gleichlauf und Raum
 - `app/src/main/java/…/MainActivity.java` – Android-Hülle
+- `app/src/main/java/…/Funk.java`, `Leitung.java` – Bluetooth und WLAN
 
 ## Testen
-    node --test tests/regeln.test.js tests/ziele.test.js tests/neues.test.js
+    node --test tests/regeln.test.js tests/ziele.test.js tests/neues.test.js tests/runde.test.js
     node tests/balance.js      (Schwierigkeit)
-    node tests/ablauf.js, ablauf-ziele.js, ablauf-groessen.js, ablauf-neues.js, ablauf-bauen.js      (Oberfläche in unsichtbarem Edge/Chrome)
+    node tests/ablauf.js, ablauf-ziele.js, ablauf-groessen.js, ablauf-neues.js, ablauf-bauen.js, ablauf-mehrspieler.js      (Oberfläche in unsichtbarem Edge/Chrome)
 
 ## Bauen
     pwsh werkzeuge/bauen.ps1      (Tests, APK und AAB nach ausgabe/)

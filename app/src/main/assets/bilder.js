@@ -232,9 +232,9 @@
     const zug = () => { g.beginPath(); g.moveTo(k.ax, k.ay); g.quadraticCurveTo(k.cx, k.cy, k.bx, k.by); g.stroke(); }; g.lineCap = 'butt';
     for (const [b, f, d] of [[br + 10, RAND, []], [br, '#c98a4b', []], [br, '#8f5c2c', [3, 11]]]) { g.lineWidth = b; g.strokeStyle = f; g.setLineDash(d); zug(); } g.setLineDash([]); g.lineCap = 'round';
   }
-  function untergrund(g, pfade, kueste, rnd, k, anzahl) { // Meer, flaches Wasser und die dicke Kante der Pappinsel
+  function untergrund(g, pfade, kueste, rnd, k, anzahl, mal = 1) { // Meer, flaches Wasser und die dicke Kante der Pappinsel
     g.fillStyle = landschaft.meer; g.fillRect(-1000, -1000, 4000, 5000); g.lineJoin = g.lineCap = 'round';
-    for (let i = 0; i < anzahl; i++) { const x = rnd() * 1400 - 200, y = rnd() * (anzahl > 200 ? 2500 : 2100) - 300 * (anzahl < 200), r = 14 + rnd() * 16; g.strokeStyle = '#ffffff1f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x - r / 2, y - 9, x, y); g.quadraticCurveTo(x + r / 2, y - 9, x + r, y); g.stroke(); }
+    for (let i = 0; i < anzahl; i++) { const x = (rnd() * 1400 - 200) * mal, y = (rnd() * (anzahl > 200 ? 2500 : 2100) - 300 * (anzahl < 200)) * mal, r = 14 + rnd() * 16; g.strokeStyle = '#ffffff1f'; g.lineWidth = 4; g.beginPath(); g.moveTo(x - r, y); g.quadraticCurveTo(x - r / 2, y - 9, x, y); g.quadraticCurveTo(x + r / 2, y - 9, x + r, y); g.stroke(); }
     for (const [b, f] of [[104, landschaft.ufer[0]], [62, landschaft.ufer[1]], [26, landschaft.ufer[2]]]) { g.strokeStyle = f; g.lineWidth = b * k; kueste.forEach(p => g.stroke(p)); }
     for (let t = 20 * k; t > 0; t -= 2) { g.save(); g.translate(0, t); g.fillStyle = g.strokeStyle = t > 16 * k ? '#0007' : landschaft.kante; g.lineWidth = 5; pfade.forEach(p => { g.fill(p); g.stroke(p); }); g.restore(); }
   }

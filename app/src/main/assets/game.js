@@ -35,19 +35,23 @@
   // ---------- Leinwände ----------
   let B = 0, H = 0, dpr = 1, M = 1, OX = 0, OY = 0, meer = null, land = null, deko = null, schmutzig = true, bilder = {}, pfade = [];
   let spiel = null, demo = null, mission = null, aufWelt = false, laeuft = false, wahl = new Set(), anker = -1, finger = null, zeiger = null, ziel = -1, modus = null;
+  // ich = Nummer der eigenen Armee, allein immer 1. runde = laufende Mehrspieler-Runde. kam = Ausschnitt auf großen Karten. ebene = Maße der vorgemalten Karte
+  let ich = 1, runde = null, kam = null, rahmen = null, ebene = null, SM = 1, haltAlt = -1; const gross = () => !!kam && !!spiel;
+  // Befehl an die eigene Armee: allein sofort, im Mehrspieler über den Gastgeber
+  const tun = b => (runde ? (runde.befehl(b), true) : spiel.ausfuehren(1, b));
   let teile = [], wellen = [], wache = [], uhr = 0, ende = 0, gesendet = 0, wackel = 0, hinweisBis = 0, folgt = [], griffAb = null, bauId = -1, erklaert = {}, tipp = null, schussTakt = 0, schuesse = [];
 
   function leinwand(b, h) { const l = document.createElement('canvas'); l.width = Math.max(1, Math.ceil(b)); l.height = Math.max(1, Math.ceil(h)); return l; }
   const PHASEN = [0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7];
   function figur(art, wer, phase) {
     const s = art + wer + phase; if (bilder[s]) return bilder[s];
-    const d = Z.FIGUREN[art], l = leinwand(d.b * M, d.h * M), g = l.getContext('2d');
-    g.scale(M, M); g.translate(d.b / 2, d.y); d.malen(g, F[wer], PHASEN[phase], wer > 0, wer === 1 ? stand.look : ''); return (bilder[s] = l);
+    const d = Z.FIGUREN[art], l = leinwand(d.b * SM, d.h * SM), g = l.getContext('2d');
+    g.scale(SM, SM); g.translate(d.b / 2, d.y); d.malen(g, F[wer], PHASEN[phase], wer > 0, wer === ich ? stand.look : ''); return (bilder[s] = l);
   }
   function gebaeude(art, wer) { // 170 Einheiten groß, Boden bei y = 143
     const s = 'haus' + art + wer; if (bilder[s]) return bilder[s];
-    const l = leinwand(170 * M, 170 * M), g = l.getContext('2d');
-    g.scale(M * 1.12, M * 1.12); g.translate(75.9, 128); Z.form(g, '#0003', Z.oval(4, 8, 60, 13)); Z.HAEUSER[art](g, F[wer]); return (bilder[s] = l);
+    const l = leinwand(170 * SM, 170 * SM), g = l.getContext('2d');
+    g.scale(SM * 1.12, SM * 1.12); g.translate(75.9, 128); Z.form(g, '#0003', Z.oval(4, 8, 60, 13)); Z.HAEUSER[art](g, F[wer]); return (bilder[s] = l);
   }
   function setze(art, wer, x, y, phase, links, gross) {
     const d = Z.FIGUREN[art], b = figur(art, wer, phase), k = gross || 1;
@@ -55,9 +59,9 @@
   }
   function kartenbild(sp) {
     Z.land(sp.land); pfade = sp.gebiete.map(g => Z.pfad(g.form, true)); const kueste = sp.kueste.map(k => Z.pfad(k)), rnd = R.zufall(sp.nr + 500);
-    meer = leinwand(B * dpr, H * dpr); let g = meer.getContext('2d');
-    g.setTransform(M, 0, 0, M, OX * dpr, OY * dpr); Z.untergrund(g, pfade, kueste, rnd, 1, 150);
-    deko = leinwand(B * dpr, H * dpr); g = deko.getContext('2d'); g.setTransform(M, 0, 0, M, OX * dpr, OY * dpr);
+    const E = ebene; meer = leinwand(E.b, E.h); let g = meer.getContext('2d');
+    g.setTransform(E.m, 0, 0, E.m, E.x, E.y); Z.untergrund(g, pfade, kueste, rnd, 1, gross() ? 190 : 150, gross() ? 1.4 : 1);
+    deko = leinwand(E.b, E.h); g = deko.getContext('2d'); g.setTransform(E.m, 0, 0, E.m, E.x, E.y);
     const baeume = [], stellen = [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9];
     sp.gebiete.forEach(o => {
       const wild = !!o.wildnis; let n = wild ? 9 : 5;
@@ -70,11 +74,11 @@
       }
     });
     baeume.sort((a, b) => a.y - b.y).forEach(b => Z.baum(g, b.x, b.y, b.gr, b.wild));
-    land = leinwand(B * dpr, H * dpr); schmutzig = true;
+    land = leinwand(E.b, E.h); schmutzig = true;
   }
   const bodenfarbe = g => (g.art === 'wild' ? Z.WILD : F[g.besitzer].land);
   function landMalen(sp) { // nur wenn sich ein Besitzer ändert oder Farbe gerade über das Land läuft
-    const g = land.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, land.width, land.height); g.setTransform(M, 0, 0, M, OX * dpr, OY * dpr); g.lineJoin = g.lineCap = 'round';
+    const g = land.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, land.width, land.height); g.setTransform(ebene.m, 0, 0, ebene.m, ebene.x, ebene.y); g.lineJoin = g.lineCap = 'round';
     for (const k of sp.kanten) if (k.see) Z.bruecke(g, k, 30); // unter dem Land, also nur über Wasser sichtbar
     sp.gebiete.forEach((o, i) => {
       const w = wellen.find(w => w.id === i), p = pfade[i];
@@ -92,15 +96,30 @@
     feld.width = B * dpr; feld.height = H * dpr; const sp = spiel || demo, xs = [], ys = []; sp.gebiete.forEach(g => g.form.forEach(p => { xs.push(p.x); ys.push(p.y); }));
     const l = Math.min(...xs) - 12, r = Math.max(...xs) + 12, o = Math.min(...ys) - (sp.boss ? 90 : 40), u = Math.max(...ys) + 28;
     const oben = spiel ? 104 : 20, unten = spiel ? 126 : 20, m = Math.min(B / (r - l), (H - oben - unten) / (u - o), B / 560);
-    M = m * dpr; OX = B / 2 - (l + r) / 2 * m; OY = oben + (H - oben - unten) / 2 - (o + u) / 2 * m;
     bilder = {}; meer = null;
+    if (sp === spiel && spiel.duell) { // große Karte: Ausschnitt, den man schieben und zoomen kann
+      const fern = Math.min(B / (r - l), (H - oben - unten) / (u - o)), nah = Math.max(fern * 1.3, Math.min(0.85, B / 560)); rahmen = { l, r, o, u, oben, unten, fern, nah };
+      if (!kam) heimwaerts(); const em = Math.min(nah * dpr, Math.sqrt(6e6 / ((r - l + 120) * (u - o + 120)))); SM = nah * dpr;
+      ebene = { m: em, x: -(l - 60) * em, y: -(o - 60) * em, b: (r - l + 120) * em, h: (u - o + 120) * em }; return kamera(0, 0, 1);
+    }
+    kam = null; SM = M = m * dpr; OX = B / 2 - (l + r) / 2 * m; OY = oben + (H - oben - unten) / 2 - (o + u) / 2 * m; ebene = { m: M, x: OX * dpr, y: OY * dpr, b: B * dpr, h: H * dpr };
   }
+  function heimwaerts() { // Blick auf das eigene Land
+    const g = spiel.gebiete.filter(g => g.besitzer === ich).sort((a, b) => b.zahl - a.zahl)[0] || spiel.gebiete[0]; kam = { x: g.x, y: g.y, m: Math.max(rahmen.fern, Math.min(rahmen.nah, B / 820)) };
+  }
+  function kamera(dx, dy, mal, um) { // schieben um Bildpunkte, zoomen um einen Punkt auf dem Bildschirm
+    const R2 = rahmen, mitte = R2.oben + (H - R2.oben - R2.unten) / 2, alt = kam.m; kam.m = Math.max(R2.fern, Math.min(R2.nah, kam.m * mal));
+    if (um) { kam.x += (um.x - B / 2) * (1 / alt - 1 / kam.m); kam.y += (um.y - mitte) * (1 / alt - 1 / kam.m); }
+    kam.x -= dx / kam.m; kam.y -= dy / kam.m; const halb = (v, a, b, h) => (b - a <= 2 * h ? (a + b) / 2 : Math.max(a + h, Math.min(b - h, v)));
+    kam.x = halb(kam.x, R2.l, R2.r, B / 2 / kam.m); kam.y = halb(kam.y, R2.o, R2.u, (H - R2.oben - R2.unten) / 2 / kam.m); M = kam.m * dpr; OX = B / 2 - kam.x * kam.m; OY = mitte - kam.y * kam.m;
+  }
+  const imBild = (x, y) => { if (!gross()) return true; const a = OX + x * kam.m, b = OY + y * kam.m, r = 110 * kam.m; return a > -r && a < B + r && b > -r && b < H + r * 1.6; };
 
   // ---------- Figuren, die in den Gebieten herumlaufen ----------
   function wachen(sp, dt) {
     if (wache.length !== sp.gebiete.length) wache = sp.gebiete.map(() => []);
     sp.gebiete.forEach((g, i) => {
-      const w = wache[i], wild = g.art === 'wild', soll = Math.min(g.plaetze.length, wild ? 3 : 8, Math.ceil(g.zahl / (wild ? 7 : 4)));
+      const w = wache[i], wild = g.art === 'wild', soll = Math.min(g.plaetze.length, wild ? 3 : gross() ? 5 : 8, Math.ceil(g.zahl / (wild ? 7 : 4)));
       while (w.length > soll) w.pop();
       while (w.length < soll) w.push({ x: g.x, y: g.y + 14, platz: Math.floor(Math.random() * g.plaetze.length), warte: 0, lauf: 0, links: false });
       for (const f of w) {
@@ -118,12 +137,12 @@
   function markieren(sp) {
     for (const g of sp.gebiete) {
       if (g.blitz > 0) { c.fillStyle = 'rgba(255,255,255,' + g.blitz * 0.28 + ')'; c.fill(pfade[g.id]); }
-      if (modus && sp.darf(modus, g.id, 1)) { c.strokeStyle = 'rgba(255,255,255,' + (0.6 + Math.sin(uhr * 7) * 0.35) + ')'; c.lineWidth = 11; c.stroke(pfade[g.id]); }
-      if (g.besitzer === 1 && (sp.wall > 0 || sp.sturm > 0)) { c.strokeStyle = sp.wall > 0 ? `rgba(160,225,255,${0.7 + Math.sin(uhr * 6) * 0.25})` : `rgba(255,170,60,${0.6 + Math.sin(uhr * 12) * 0.35})`; c.lineWidth = 13; c.stroke(pfade[g.id]); } // Fähigkeit des Generals wirkt
+      if (modus && sp.darf(modus, g.id, ich)) { c.strokeStyle = 'rgba(255,255,255,' + (0.6 + Math.sin(uhr * 7) * 0.35) + ')'; c.lineWidth = 11; c.stroke(pfade[g.id]); }
+      const kopf = sp.kopf[g.besitzer]; if (kopf.wall > 0 || kopf.sturm > 0) { c.strokeStyle = kopf.wall > 0 ? `rgba(160,225,255,${0.7 + Math.sin(uhr * 6) * 0.25})` : `rgba(255,170,60,${0.6 + Math.sin(uhr * 12) * 0.35})`; c.lineWidth = 13; c.stroke(pfade[g.id]); } // Fähigkeit des Generals wirkt
       if (wahl.has(g.id) || g.id === bauId) { c.strokeStyle = '#fff'; c.lineWidth = 9; c.stroke(pfade[g.id]); }
     }
     for (const g of sp.gebiete) { // Dauerrouten: wandernde Pfeile vom Gebiet bis zum Ziel
-      if (g.route === null || g.besitzer !== 1) continue;
+      if (g.route === null || g.besitzer !== ich) continue;
       for (const s of sp.weg(g.id, g.route) || []) {
         const k = sp.kanten[s.kante], vor = s.zu === k.b, n = Math.max(2, Math.round(k.laenge / 52));
         for (let i = 0; i < n; i++) {
@@ -156,13 +175,13 @@
   function aufstellung(sp) { // Alles, was steht oder läuft, von hinten nach vorn
     const l = [], TAKT = { dino: 7, reiter: 17 };
     sp.gebiete.forEach((g, i) => {
-      const wild = g.art === 'wild', k = 1 + g.blitz * 0.05;
+      const wild = g.art === 'wild', k = 1 + g.blitz * 0.05; if (!imBild(g.x, g.y)) return;
       l.push({ y: g.y + 6, m: () => c.drawImage(gebaeude(g.art, g.besitzer), g.x - 85 * k, g.y + 12 - 143.4 * k, 170 * k, 170 * k) });
       (wache[i] || []).forEach(f => l.push({ y: f.y, m: () => setze(wild ? 'dino' : 'soldat', g.besitzer, f.x, f.y, Math.floor(f.lauf / (wild ? 5 : 4)) % 8, f.links, wild ? 0.72 : 0.86) }));
     });
     for (const t of sp.truppen) {
       const k = sp.kanten[t.weg[t.i].kante], vor = t.von === k.a, s = vor ? t.s : 1 - t.s, p = R.punkt(k, s), q = R.punkt(k, Math.min(1, s + 0.02)), v = R.punkt(k, Math.max(0, s - 0.02));
-      const dx = (q.x - v.x) * (vor ? 1 : -1), dy = (q.y - v.y) * (vor ? 1 : -1), n = Math.hypot(dx, dy) || 1, a = t.seite * 21, x = p.x - dy / n * a, y = p.y + dx / n * a;
+      const dx = (q.x - v.x) * (vor ? 1 : -1), dy = (q.y - v.y) * (vor ? 1 : -1), n = Math.hypot(dx, dy) || 1, a = t.seite * 21, x = p.x - dy / n * a, y = p.y + dx / n * a; if (!imBild(x, y)) continue;
       if (t.links === undefined || Math.abs(dx / n) > 0.12) t.links = dx < 0;
       l.push({ y, m: () => setze(t.art, t.wem, x, y, Math.floor(uhr * (TAKT[t.art] || 12) + t.seite * 2 + 8) % 8, t.links, t.art === 'dino' ? 0.9 : 1) });
     }
@@ -174,12 +193,14 @@
     l.sort((a, b) => a.y - b.y).forEach(o => o.m());
   }
   function schilder(sp) { // Truppenstärke
+    const k = gross() ? Math.max(1, 0.36 / kam.m) : 1; // weit herausgezoomt bleiben die Zahlen lesbar
     c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 40px "Roboto Condensed",sans-serif-condensed,"Arial Narrow",sans-serif';
     for (const g of sp.gebiete) {
+      if (!imBild(g.x, g.y)) continue; c.save(); c.translate(g.x, g.y + 36); c.scale(k, k); c.translate(-g.x, -g.y - 36);
       const y = g.y + 36, z = Math.floor(g.zahl), b = z > 9 ? 66 : 52;
       c.fillStyle = '#1b1a22'; c.beginPath(); c.roundRect(g.x - b / 2 - 4, y - 25, b + 8, 50, 14); c.fill();
       c.fillStyle = g.art === 'wild' ? '#3f7d33' : g.besitzer ? F[g.besitzer].f : F[0].d; c.beginPath(); c.roundRect(g.x - b / 2, y - 21, b, 42, 11); c.fill();
-      c.fillStyle = '#fff'; c.fillText(z, g.x, y + 2);
+      c.fillStyle = '#fff'; c.fillText(z, g.x, y + 2); c.restore();
     }
   }
   function balken(x, y, b, anteil, farbe) { c.fillStyle = '#1b1a22'; c.beginPath(); c.roundRect(x - b / 2 - 4, y - 4, b + 8, 22, 9); c.fill(); c.fillStyle = '#ffffff30'; c.fillRect(x - b / 2, y, b, 14); c.fillStyle = farbe; c.fillRect(x - b / 2, y, b * Math.max(0, anteil), 14); }
@@ -206,7 +227,7 @@
     }
   }
   function fingerzeig(sp) {
-    const g = sp.gebiete.filter(g => g.besitzer === 1).sort((a, b) => b.zahl - a.zahl)[0]; if (!g) return;
+    const g = sp.gebiete.filter(g => g.besitzer === ich).sort((a, b) => b.zahl - a.zahl)[0]; if (!g) return;
     const n = g.nachbarn.find(n => !sp.gebiete[n.zu].besitzer) || g.nachbarn[0], ka = sp.kanten[n.kante], t = Math.min(1, (uhr % 2) / 1.3), p = R.punkt(ka, ka.a === g.id ? t : 1 - t);
     c.strokeStyle = '#fff'; c.lineWidth = 8; c.fillStyle = '#ffffff70'; c.beginPath(); c.arc(p.x, p.y, 38, 0, 7); c.fill(); c.stroke();
   }
@@ -214,7 +235,9 @@
     if (!meer) kartenbild(sp);
     if (schmutzig || wellen.length) landMalen(sp);
     const sx = Math.sin(uhr * 90) * wackel * 9 * dpr, sy = Math.cos(uhr * 77) * wackel * 7 * dpr;
-    c.setTransform(1, 0, 0, 1, 0, 0); c.drawImage(meer, 0, 0); c.drawImage(land, sx, sy); c.drawImage(deko, sx, sy);
+    c.setTransform(1, 0, 0, 1, 0, 0);
+    if (gross()) { const k = M / ebene.m; c.fillStyle = Z.MEER; c.fillRect(0, 0, feld.width, feld.height); c.setTransform(k, 0, 0, k, OX * dpr - ebene.x * k + sx, OY * dpr - ebene.y * k + sy); c.drawImage(meer, 0, 0); c.drawImage(land, 0, 0); c.drawImage(deko, 0, 0); }
+    else { c.drawImage(meer, 0, 0); c.drawImage(land, sx, sy); c.drawImage(deko, sx, sy); }
     c.setTransform(M, 0, 0, M, OX * dpr + sx, OY * dpr + sy); c.lineCap = c.lineJoin = 'round';
     markieren(sp); aufstellung(sp); schilder(sp); luft(sp);
     if (sp === spiel && laeuft && !gesendet && !wahl.size && !modus && uhr > 0.8) fingerzeig(sp);
@@ -242,29 +265,30 @@
     gefallen(e, mit) { umfallen(e); if (mit && uhr > schussTakt) { const p = e.art === 'panzer'; schussTakt = uhr + 0.09; knall(p ? 0.16 : 0.05, p ? 0.25 : 0.07, 700); } },
     erobert(e, mit, g) {
       wellen = wellen.filter(w => w.id !== e.ziel); wellen.push({ id: e.ziel, x: g.x, y: g.y, r: 10, alt: e.wild ? Z.WILD : F[e.vorher].land });
-      wache[e.ziel] = []; streuen(g.x, g.y - 30, F[e.wem].f, 20, 260, 9); streuen(g.x, g.y - 30, '#ffd23f', 8, 260, 7); if (e.vorher === 1) wahl.delete(e.ziel);
+      wache[e.ziel] = []; streuen(g.x, g.y - 30, F[e.wem].f, 20, 260, 9); streuen(g.x, g.y - 30, '#ffd23f', 8, 260, 7); if (e.vorher === ich) wahl.delete(e.ziel);
       if (!mit) return;
-      if (e.wem === 1) klang(e.wild ? [392, 523, 659, 784] : [392, 587]); else if (e.vorher === 1) klang([220, 165]);
-      if (e.wild && e.wem === 1) sagen('Dinos besiegt! Du bekommst Verstärkung und Befehlspunkte.', 4);
+      if (e.wem === ich) klang(e.wild ? [392, 523, 659, 784] : [392, 587]); else if (e.vorher === ich) klang([220, 165]);
+      if (e.wild && e.wem === ich) sagen('Dinos besiegt! Du bekommst Verstärkung und Befehlspunkte.', 4);
     },
-    gebaut(e, mit, g) { streuen(g.x, g.y, '#fff3cf', 16, 170, 14, true); if (e.wem === 1) streuen(g.x, g.y - 40, '#ffd23f', 12, 220, 7); if (mit && e.wem === 1) { knall(0.15, 0.3, 400); klang([392, 523, 659]); } },
-    general(e, mit) { const a = R.GENERAELE[e.was]; this.sp.gebiete.filter(g => g.besitzer === 1).forEach(g => streuen(g.x, g.y - 20, e.was === 'schraube' ? '#7bd35a' : '#ffd23f', 9, 230, 8)); if (!mit) return; sagen(a.kann + '!', 2.5); klang([523, 659, 784, 1047], 0.07); if (e.was === 'wolke') knall(0.2, 1.8, 160); },
-    einsatz(e, mit, g) { if (!mit) return; if (e.was === 'bomben') knall(0.12, 1.6, 160); if (e.wem > 1 && (this.sp.armeen.length < 3 || g.besitzer === 1)) sagen(e.was === 'bomben' ? 'Feindlicher Bomber im Anflug!' : 'Der Gegner schickt Fallschirmjäger.', 3); },
+    gebaut(e, mit, g) { streuen(g.x, g.y, '#fff3cf', 16, 170, 14, true); if (e.wem === ich) streuen(g.x, g.y - 40, '#ffd23f', 12, 220, 7); if (mit && e.wem === ich) { knall(0.15, 0.3, 400); klang([392, 523, 659]); } },
+    general(e, mit) { const a = R.GENERAELE[e.was]; this.sp.gebiete.filter(g => g.besitzer === e.wem).forEach(g => streuen(g.x, g.y - 20, e.was === 'schraube' ? '#7bd35a' : '#ffd23f', 9, 230, 8)); if (!mit) return; sagen((e.wem === ich ? '' : mehr.name(e.wem) + ': ') + a.kann + '!', 2.5); klang([523, 659, 784, 1047], 0.07); if (e.was === 'wolke') knall(0.2, 1.8, 160); },
+    einsatz(e, mit, g) { if (!mit) return; if (e.was === 'bomben') knall(0.12, 1.6, 160); if (e.wem !== ich && (runde ? e.was === 'bomben' && g.besitzer === ich : this.sp.armeen.length < 3 || g.besitzer === 1)) sagen(e.was === 'bomben' ? 'Feindlicher Bomber im Anflug!' : 'Der Gegner schickt Fallschirmjäger.', 3); },
     bomben(e, mit, g) {
       for (let i = 0; i < 7; i++) { const x = g.x + (Math.random() - 0.5) * 150, y = g.y + (Math.random() - 0.5) * 110; streuen(x, y, '#4a4540', 3, 60, 24, true); streuen(x, y, '#ff7a2b', 4, 150, 18, true); streuen(x, y, '#ffd23f', 3, 190, 11); }
       if (g.besitzer !== e.wem) (wache[e.ziel] || []).splice(0).forEach(f => umfallen({ x: f.x, y: f.y, art: g.art === 'wild' ? 'dino' : 'soldat', wem: g.besitzer }));
       wackel = 0.5; if (mit) knall(0.5, 0.9, 110);
     },
     hilfe(e, mit, g) { streuen(g.x, g.y, '#fff', 12, 160, 8); if (mit) klang([523, 659, 784]); },
-    notruf(e, mit) { if (mit && e.wem === 1) { sagen('Letztes Aufgebot! Deine Befehlspunkte sind voll. Wende das Blatt!', 6); klang([523, 523, 784], 0.08); } },
+    raus(e, mit) { schmutzig = true; if (mit) sagen(mehr.name(e.wem) + ' ist ausgestiegen. Das Land gehört jetzt niemandem.', 5); },
+    notruf(e, mit) { if (mit && e.wem === ich) { sagen('Letztes Aufgebot! Deine Befehlspunkte sind voll. Wende das Blatt!', 6); klang([523, 523, 784], 0.08); } },
     streifzug(e, mit) { if (mit && !erklaert.streif) { erklaert.streif = 1; sagen('Ein Dino zieht los und plündert ein Nachbargebiet.', 4); } }
   };
   let zuletzt = 0, lageTakt = 0;
   function bildlauf(jetzt) {
     requestAnimationFrame(bildlauf);
-    const dt = Math.min(0.1, (jetzt - zuletzt) / 1000 || 0), sp = spiel || demo; zuletzt = jetzt; if (aufWelt) return welt.zeichne(dt); if (!sp || !B) return;
+    const dt = Math.min(0.1, (jetzt - zuletzt) / 1000 || 0); zuletzt = jetzt; if (runde) mehr.takt(dt); const sp = spiel || demo; if (aufWelt) return welt.zeichne(dt); if (!sp || !B) return;
     if (spiel ? laeuft : !document.hidden) {
-      uhr += dt; sp.lauf(dt); wachen(sp, dt); wackel = Math.max(0, wackel - dt);
+      uhr += dt; if (!runde || sp === demo) sp.lauf(dt); wachen(sp, dt); wackel = Math.max(0, wackel - dt);
       for (const w of wellen) if ((w.r += dt * 420) > 330) schmutzig = true;
       wellen = wellen.filter(w => w.r <= 330); teile = teile.filter(t => (t.leben -= dt) > 0); schuesse = schuesse.filter(t => (t.leben -= dt) > 0);
       for (const t of teile) { t.x += t.vx * dt; t.y += t.vy * dt; if (t.fall) { t.vy += t.fall * dt; t.dreh += t.dv * dt; } else { t.vx *= 0.94; t.vy *= 0.94; } }
@@ -282,22 +306,23 @@
     halten: p => `Halte dein Hauptquartier ${minuten(p.dauer)} Minuten lang.`, konvoi: () => 'Bring den Konvoi ans Ziel. Er fährt nur durch deine Gebiete.', boss: p => `Besiege den ${R.BOSSE[p.boss.art].name}.`
   };
   function zielstand(g) {
-    const z = spiel.ziel, v = spiel.konvoi;
+    const z = spiel.ziel, v = spiel.konvoi; if (runde) return g[ich] ? `${mehr.name(ich)} · ${g[ich]} von ${spiel.gebiete.length}` : 'Du bist raus und schaust zu';
     return z.art === 'haupt' ? 'Hauptquartier erobern' : z.art === 'halten' ? 'Halte durch: noch ' + minuten(Math.max(0, Math.ceil(z.dauer - spiel.zeit))) : v ? `Konvoi: Etappe ${Math.min(v.i + 1, v.route.length - 1)} von ${v.route.length - 1}` : spiel.boss ? `Besiege den ${R.BOSSE[spiel.boss.art].name}` : spiel.armeen.length > 2 ? `${mission.name} · ${g[1]} von ${spiel.gebiete.length}` : `${mission.name} · ${g[1]} gegen ${g[2]}`;
   }
   const GRIFFE = ['bomben', 'hilfe'];
   function lage() {
-    const g = [0, 0, 0, 0, 0], b = spiel.befehl[1], ge = $('general'), reif = spiel.ruhe <= 0; spiel.gebiete.forEach(o => g[o.besitzer]++);
+    const g = [0, 0, 0, 0, 0], b = spiel.befehl[ich], kopf = spiel.kopf[ich], ge = $('general'), reif = kopf.ruhe <= 0; spiel.gebiete.forEach(o => g[o.besitzer]++);
     $('levelname').textContent = zielstand(g);
-    $('anteile').innerHTML = [1, 0, 2, 3, 4].map(i => (g[i] ? `<i style="flex:${g[i]};background:${F[i].f}"></i>` : '')).join('');
+    $('anteile').innerHTML = [ich, 0, ...[1, 2, 3, 4].filter(i => i !== ich)].map(i => (g[i] ? `<i style="flex:${g[i]};background:${F[i].f}"></i>` : '')).join('');
     $('befehl').firstChild.style.width = b + '%';
     GRIFFE.forEach(w => { const geht = b >= R.EINSATZ[w].preis; if (!geht && modus === w) modus = null; $(w).setAttribute('aria-disabled', !geht); $(w).setAttribute('aria-pressed', modus === w); });
-    ge.style.setProperty('--v', 100 - spiel.ruhe / R.GENERAL.takt * 100); ge.className = reif ? 'bereit' : ''; ge.setAttribute('aria-disabled', !reif); bauZeigen();
+    ge.style.setProperty('--v', 100 - kopf.ruhe / R.GENERAL.takt * 100); ge.className = reif ? 'bereit' : ''; ge.setAttribute('aria-disabled', !reif); bauZeigen();
     if (uhr <= hinweisBis || modus) return;
     if (folgt.length) return sagen(folgt.shift(), 6);
-    if (!gesendet) $('hinweis').textContent = 'Wische von deinem Gebiet in ein Nachbargebiet.';
-    else if (reif && !stand.generalErklaert) { stand.generalErklaert = true; sichern(); sagen(`${R.GENERAELE[spiel.general].name} ist bereit! Tippe oben rechts auf das Bild: ${R.GENERAELE[spiel.general].kann}.`, 7); }
-    else if (!stand.bauErklaert && spiel.bau.length && spiel.gebiete.some(g => g.besitzer === 1 && g.art === 'stadt' && g.zahl > 18)) { stand.bauErklaert = true; sichern(); sagen('Tippe doppelt auf eine deiner Städte. Für ein paar Soldaten kannst du sie ausbauen.', 7); }
+    if (runde && !g[ich]) $('hinweis').textContent = '';
+    else if (!gesendet) $('hinweis').textContent = 'Wische von deinem Gebiet in ein Nachbargebiet.';
+    else if (reif && !stand.generalErklaert) { stand.generalErklaert = true; sichern(); sagen(`${R.GENERAELE[kopf.general].name} ist bereit! Tippe oben rechts auf das Bild: ${R.GENERAELE[kopf.general].kann}.`, 7); }
+    else if (!stand.bauErklaert && spiel.bau.length && spiel.gebiete.some(g => g.besitzer === ich && g.art === 'stadt' && g.zahl > 18)) { stand.bauErklaert = true; sichern(); sagen('Tippe doppelt auf eine deiner Städte. Für ein paar Soldaten kannst du sie ausbauen.', 7); }
     else if (!erklaert.griff && spiel.frei.bomben && b >= R.EINSATZ.bomben.preis && uhr > 12) { erklaert.griff = 1; sagen('Du kannst eingreifen: Tippe unten auf Bomben oder Fallschirme.', 5); } else $('hinweis').textContent = '';
   }
   function leeren() { teile = []; wellen = []; wache = []; schuesse = []; folgt = []; wahl.clear(); zeiger = null; ziel = -1; modus = null; ende = 0; wackel = 0; bauId = -1; tippWeg(); }
@@ -310,7 +335,7 @@
   }
 
   // ---------- Menüs ----------
-  function zeige(name) { ordenZeigen(); for (const s of ['start', 'feldzuege', 'werkstatt', 'sammlung', 'welt', 'fenster', 'hud']) $(s).hidden = s !== name; if (name === 'fenster') $('hud').hidden = !spiel; }
+  function zeige(name) { ordenZeigen(); for (const s of ['start', 'mehr', 'feldzuege', 'werkstatt', 'sammlung', 'welt', 'fenster', 'hud']) $(s).hidden = s !== name; if (name === 'fenster') $('hud').hidden = !spiel; }
   // mission: { feld, nochmal } im Feldzug, { endlos: Nummer } oder { tag: Kalendertag }
   function start(m) {
     const imFeldzug = m.feld !== undefined, tag = m.tag ? R.tagesinsel(m.tag) : null, o = imFeldzug && welt.w.gebiete[m.feld], finale = imFeldzug && m.feld === welt.w.haupt;
@@ -378,6 +403,7 @@
     k.forEach(([t, f], i) => { $('f' + (i + 1)).textContent = t; $('f' + (i + 1)).onclick = f; }); zeige('fenster');
   }
   function pause() {
+    if (runde) return mehr.pause();
     if (!spiel || !laeuft || spiel.sieger) return;
     laeuft = false; wahl.clear(); zeiger = null; ziel = -1; modus = null;
     bauId = -1; bauZeigen(); fenster('Pause', mission.feld !== undefined ? 'Drei Sterne gibt es für: ' + sternZiele().join(', ') + '.' : '', [['Weiterspielen', weiter], ['Neu starten', () => start(mission)], mission.feld !== undefined ? ['Zur Weltkarte', () => weltZeigen(mission.feld, welt.wem(mission.feld))] : ['Zum Menü', menue]]);
@@ -405,7 +431,7 @@
   function erfolgePruefen() { // gibt die neuen zurück
     const neu = ERFOLGE.filter(e => !stand.erfolge.includes(e[0]) && zahl(e[1]) >= e[2]); neu.forEach(e => { stand.erfolge.push(e[0]); stand.orden += 20; }); return neu;
   }
-  function portrait(l, id) { l.width = l.height = 156; const g = l.getContext('2d'); g.scale(1.56, 1.56); g.translate(50, 55); g.scale(1.02, 1.02); Z.PORTRAIT[id](g, F[1]); }
+  function portrait(l, id, wer = 1) { l.width = l.height = 156; const g = l.getContext('2d'); g.scale(1.56, 1.56); g.translate(50, 55); g.scale(1.02, 1.02); Z.PORTRAIT[id](g, F[wer]); }
   let sammlungVon = null;
   function blatt(titel, von) { sammlungVon = von; $('sTitel').textContent = titel; $('stuecke').innerHTML = ''; zeige('sammlung'); $('stuecke').scrollTop = 0; }
   function karte(html, klasse) { const d = document.createElement('div'); d.className = 'teil ' + klasse; d.innerHTML = html; $('stuecke').append(d); return d; }
@@ -436,18 +462,19 @@
     if (art === 'turm') z.unshift([true, 'Schießt selbst']);
     return z.sort((x, y) => y[0] - x[0]);
   }
+  function halten(id) { if (!runde) spiel.halt = id; else if (id !== haltAlt) runde.befehl(['halt', id]); haltAlt = id; }
   function bauZeigen() {
-    const k = $('bau'), g = spiel && spiel.gebiete[bauId]; if (!g || g.besitzer !== 1 || g.art !== 'stadt' || !laeuft || spiel.sieger) { bauId = -1; k.hidden = true; if (spiel) spiel.halt = -1; return; }
-    spiel.halt = bauId;
+    const k = $('bau'), g = spiel && spiel.gebiete[bauId]; if (!g || g.besitzer !== ich || g.art !== 'stadt' || !laeuft || spiel.sieger) { bauId = -1; k.hidden = true; if (spiel) halten(-1); return; }
+    halten(bauId);
     if (+k.dataset.id !== bauId || k.hidden) {
       k.dataset.id = bauId; k.innerHTML = ''; k.hidden = false;
       for (const art of spiel.bau) {
-        const b = document.createElement('button'), l = document.createElement('canvas'), n = spiel.bauPreis(art, 1); l.width = l.height = 144; const c2 = l.getContext('2d'); c2.scale(1.05, 1.05); c2.translate(68, 105); Z.HAEUSER[art](c2, F[1]);
-        b.append(l, { kaserne: 'Kaserne', burg: 'Burg', turm: 'Turm' }[art]); const p = document.createElement('b'); p.textContent = n; b.append(p); const wirkt = wirkung(art); for (const [gut, t] of wirkt) { const s = document.createElement('small'); s.textContent = t; if (gut) s.className = 'gut'; b.append(s); } b.dataset.art = art; b.setAttribute('aria-label', `${R.ARTEN[art].name} für ${n} Soldaten bauen: ${wirkt.map(z => z[1]).join(', ')}`); b.onclick = () => { if (spiel.bauen(bauId, art, 1)) { bauId = -1; bauZeigen(); } }; k.append(b);
+        const b = document.createElement('button'), l = document.createElement('canvas'), n = spiel.bauPreis(art, ich); l.width = l.height = 144; const c2 = l.getContext('2d'); c2.scale(1.05, 1.05); c2.translate(68, 105); Z.HAEUSER[art](c2, F[ich]);
+        b.append(l, { kaserne: 'Kaserne', burg: 'Burg', turm: 'Turm' }[art]); const p = document.createElement('b'); p.textContent = n; b.append(p); const wirkt = wirkung(art); for (const [gut, t] of wirkt) { const s = document.createElement('small'); s.textContent = t; if (gut) s.className = 'gut'; b.append(s); } b.dataset.art = art; b.setAttribute('aria-label', `${R.ARTEN[art].name} für ${n} Soldaten bauen: ${wirkt.map(z => z[1]).join(', ')}`); b.onclick = () => { if (tun(['bau', bauId, art])) { bauId = -1; bauZeigen(); } }; k.append(b);
       }
       const o = { x: OX + g.x * M / dpr, y: OY + g.y * M / dpr }, w = k.offsetWidth, h = k.offsetHeight, hoch = o.y - 62 * M / dpr - h; k.style.left = Math.max(8, Math.min(B - w - 8, o.x - w / 2)) + 'px'; k.style.top = (hoch > 70 ? hoch : Math.max(70, Math.min(o.y + 70 * M / dpr, $('unten').offsetTop - h - 8))) + 'px';
     }
-    k.querySelectorAll('button').forEach(b => { b.disabled = g.zahl < spiel.bauPreis(b.dataset.art, 1) + 1; });
+    k.querySelectorAll('button').forEach(b => { b.disabled = g.zahl < spiel.bauPreis(b.dataset.art, ich) + 1; });
   }
 
   // ---------- Werkstatt ----------
@@ -475,6 +502,7 @@
   const werkAusFenster = ['Werkstatt', () => werkstatt(() => zeige('fenster'))];
 
   function fertig() {
+    if (runde) return mehr.fertig();
     laeuft = false; bauId = -1; bauZeigen();
     const m = mission, dauer = minuten(spiel.zeit), sieg = spiel.sieger === 1, imFeldzug = m.feld !== undefined, st = spiel.sterne(), wieder = m.nochmal || (m.tag && stand.tag.fertig), warum = sieg ? '' : { halten: 'Dein Hauptquartier ist gefallen. ', konvoi: 'Der Konvoi wurde zerstört. ' }[spiel.grund] || '';
     let l = R.lohn(m.stufe, sieg, m.ziel); if (sieg && wieder) l = Math.round(l / 4); else if (sieg && m.tag) l *= 2;
@@ -511,37 +539,54 @@
   function bewegt(e) {
     finger = inWelt(e); const px = dpr / M;
     // Eigene Gebiete, über deren Gebäude der Finger hinwegzieht, schicken mit
-    for (const k of spiel.gebiete) if (k.besitzer === 1 && !wahl.has(k.id) && Math.hypot(k.x - finger.x, k.y - finger.y) < 30 * px) { wahl.add(k.id); anker = k.id; }
+    for (const k of spiel.gebiete) if (k.besitzer === ich && !wahl.has(k.id) && Math.hypot(k.x - finger.x, k.y - finger.y) < 30 * px) { wahl.add(k.id); anker = k.id; }
     if (!wahl.has(anker)) anker = wahl.size ? [...wahl].pop() : -1; // Startgebiet ging unterwegs verloren
     ziel = anker < 0 ? -1 : spiel.zielSuchen(anker, [...wahl], finger.x, finger.y, px);
   }
   function getippt(k, zeit) { // Zeit der Berührung zählt, damit es auch bei Rucklern klappt
     if (griffAb.doppelt) { tippWeg(); return ausbauen(k); }
     if (griffAb.offen >= 0) return tippWeg(); // hat nur das Baumenü geschlossen
-    tippWeg(); const sp = spiel; tipp = { k, zeit, uhr: setTimeout(() => { if (spiel === sp && laeuft && sp.gebiete[k].besitzer === 1 && sp.routeEnde(k)) { sagen('Route beendet.', 3); klang([392, 294], 0.03); } }, 450) };
+    tippWeg(); const sp = spiel; tipp = { k, zeit, uhr: setTimeout(() => { if (spiel === sp && laeuft && sp.gebiete[k].besitzer === ich && sp.gebiete[k].route !== null && tun(['ende', k])) { sagen('Route beendet.', 3); klang([392, 294], 0.03); } }, 450) };
   }
   function ausbauen(k) {
-    const g = spiel.gebiete[k]; if (g.besitzer !== 1) return;
+    const g = spiel.gebiete[k]; if (g.besitzer !== ich) return;
     if (!spiel.bau.length) return sagen('Ausbauen lernst du bald. Dafür brauchst du zuerst Kasernen.', 3);
     if (g.art !== 'stadt') return sagen('Hier steht schon etwas Besonderes. Ausbauen kannst du nur Städte.', 3);
     bauId = k; bauZeigen(); klang([523, 659], 0.03);
-    const n = Math.min(...spiel.bau.map(a => spiel.bauPreis(a, 1))) + 1; if (g.zahl < n) sagen(`Noch zu wenig Soldaten: Du brauchst mindestens ${n}. Solange das Menü offen ist, bleiben alle hier.`, 5);
+    const n = Math.min(...spiel.bau.map(a => spiel.bauPreis(a, ich))) + 1; if (g.zahl < n) sagen(`Noch zu wenig Soldaten: Du brauchst mindestens ${n}. Solange das Menü offen ist, bleiben alle hier.`, 5);
   }
   function einsatzWaehlen() {
     const g = spiel.gebietBei(finger.x, finger.y);
-    if (g < 0 || spiel.eingreifen(modus, g, 1)) { modus = null; hinweisBis = 0; } else sagen(modus === 'hilfe' ? 'Fallschirmjäger landen nur in deinen eigenen Gebieten.' : 'Bomben gehen nur auf fremde Gebiete.', 3);
+    if (g < 0 || (spiel.darf(modus, g, ich) && tun(['einsatz', modus, g]))) { modus = null; hinweisBis = 0; } else sagen(modus === 'hilfe' ? 'Fallschirmjäger landen nur in deinen eigenen Gebieten.' : 'Bomben gehen nur auf fremde Gebiete.', 3);
     lage();
+  }
+  // Große Karte: neben dem eigenen Land schieben, mit zwei Fingern zoomen
+  const haende = new Map(); let schub = null, kneif = false;
+  function gezogen(e) { // true = war Schieben oder Zoomen
+    const h = haende.get(e.pointerId); if (!h || !gross()) return false; const dx = e.clientX - h.x, dy = e.clientY - h.y, alt = [...haende.values()].map(p => ({ ...p })); h.x = e.clientX; h.y = e.clientY;
+    if (kneif) {
+      if (haende.size < 2 || !laeuft) return true; const [a, b] = [...haende.values()], w = p => Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y), mitte = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+      kamera(mitte.x - (alt[0].x + alt[1].x) / 2, mitte.y - (alt[0].y + alt[1].y) / 2, w([a, b]) / Math.max(20, w(alt)), mitte); return true;
+    }
+    if (!schub || schub.id !== e.pointerId) return false; schub.weit += Math.hypot(dx, dy); if (laeuft && schub.weit > 8) kamera(dx, dy, 1); return true;
+  }
+  function losgelassen(e) {
+    haende.delete(e.pointerId); if (kneif) { if (!haende.size) kneif = false; return true; }
+    if (!schub || schub.id !== e.pointerId) return false; const kurz = schub.weit <= 8; schub = null; if (kurz && modus && laeuft && spiel) einsatzWaehlen(); return true;
   }
   feld.addEventListener('pointerdown', e => {
     if (aufWelt) return welt.runter(e);
+    if (gross() && laeuft) { // zweiter Finger: zoomen statt wischen
+      haende.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (haende.size > 1) { zeiger = null; schub = null; kneif = true; wahl.clear(); ziel = -1; tippWeg(); return; }
+    }
     if (!spiel || !laeuft || (zeiger !== null && !e.isPrimary)) return; const offen = bauId; bauId = -1; bauZeigen();
-    wahl.clear(); zeiger = null; finger = inWelt(e); if (modus) return einsatzWaehlen();
-    const k = spiel.startSuchen(finger.x, finger.y, dpr / M, 1); if (k < 0) return;
+    wahl.clear(); zeiger = null; finger = inWelt(e); if (modus && !gross()) return einsatzWaehlen();
+    const k = modus ? -1 : spiel.startSuchen(finger.x, finger.y, dpr / M * (gross() ? 0.5 : 1), ich); if (k < 0) { if (gross()) schub = { id: e.pointerId, weit: 0 }; return; }
     zeiger = e.pointerId; try { feld.setPointerCapture(zeiger); } catch (x) { /* nicht nötig */ } wahl.add(k); ziel = anker = k; griffAb = { x: e.clientX, y: e.clientY, weit: 0, offen, doppelt: !!tipp && tipp.k === k && e.timeStamp - tipp.zeit < 450 }; if (griffAb.doppelt) clearTimeout(tipp.uhr);
   });
-  feld.addEventListener('pointermove', e => { if (aufWelt) return welt.zieht(e); if (e.pointerId === zeiger && laeuft) { griffAb.weit = Math.max(griffAb.weit, Math.hypot(e.clientX - griffAb.x, e.clientY - griffAb.y)); bewegt(e); } });
+  feld.addEventListener('pointermove', e => { if (aufWelt) return welt.zieht(e); if (gezogen(e)) return; if (e.pointerId === zeiger && laeuft) { griffAb.weit = Math.max(griffAb.weit, Math.hypot(e.clientX - griffAb.x, e.clientY - griffAb.y)); bewegt(e); } });
   feld.addEventListener('pointerup', e => {
-    if (aufWelt) return welt.hoch(e);
+    if (aufWelt) return welt.hoch(e); if (losgelassen(e)) return;
     if (e.pointerId !== zeiger) return; zeiger = null;
     if (spiel && laeuft) {
       if (griffAb.weit < 18) { // zweimal tippen öffnet das Baumenü, einmal tippen beendet die Route
@@ -549,7 +594,7 @@
       }
       tippWeg();
       bewegt(e); let ok = false;
-      if (ziel >= 0) wahl.forEach(id => { if (id !== ziel && spiel.routeLegen(id, ziel, stand.menge, 1)) ok = true; });
+      if (ziel >= 0) wahl.forEach(id => { if (id !== ziel && spiel.gebiete[id].besitzer === ich && spiel.weg(id, ziel) && tun(['route', id, ziel, stand.menge])) ok = true; });
       if (ok) {
         gesendet++; klang([523], 0.03);
         if (gesendet === 1 && stand.gespielt < 3) { // nur in den ersten drei Missionen erklären
@@ -560,10 +605,10 @@
     }
     wahl.clear(); ziel = -1;
   });
-  feld.addEventListener('pointercancel', () => { welt.ab(); zeiger = null; wahl.clear(); ziel = -1; });
+  feld.addEventListener('pointercancel', () => { haende.clear(); schub = null; kneif = false; welt.ab(); zeiger = null; wahl.clear(); ziel = -1; });
   GRIFFE.forEach(w => { $(w).onclick = () => {
     if (!spiel || !laeuft) return;
-    if (spiel.befehl[1] < R.EINSATZ[w].preis) sagen('Noch nicht genug Befehlspunkte. Der gelbe Balken muss sich erst füllen.', 3);
+    if (spiel.befehl[ich] < R.EINSATZ[w].preis) sagen('Noch nicht genug Befehlspunkte. Der gelbe Balken muss sich erst füllen.', 3);
     else { modus = modus === w ? null : w; erklaert.griff = 1; sagen(modus ? (w === 'bomben' ? 'Tippe auf ein fremdes Gebiet.' : 'Tippe auf eins deiner Gebiete.') : '', 0); }
     lage();
   }; });
@@ -577,13 +622,14 @@
   $('tag').onclick = tagesinsel; $('zuGeneral').onclick = () => generaele(menue); $('zuSammlung').onclick = () => sammlung(menue); $('sZurueck').onclick = () => sammlungVon();
   $('wGeneral').onclick = () => generaele(() => { portrait($('wGeneral').firstChild, stand.general); zeige('welt'); });
   document.querySelectorAll('#armeen button').forEach(b => { b.onclick = () => { stand.armeen = +b.dataset.a; sichern(); armeenZeigen(); klang([523]); }; });
-  $('general').onclick = () => { if (!spiel || !laeuft) return; if (spiel.ruhe > 0) sagen(`${R.GENERAELE[spiel.general].name} braucht noch ${Math.ceil(spiel.ruhe)} Sekunden.`, 2); else spiel.faehigkeit(); lage(); };
+  $('general').onclick = () => { if (!spiel || !laeuft) return; const k = spiel.kopf[ich]; if (k.ruhe > 0) sagen(`${R.GENERAELE[k.general].name} braucht noch ${Math.ceil(k.ruhe)} Sekunden.`, 2); else tun(['general']); lage(); };
   $('zuWerkstatt').onclick = () => werkstatt(menue); $('weltWerkstatt').onclick = () => werkstatt(() => zeige('welt')); $('werkZurueck').onclick = () => werkVon(); $('listeZurueck').onclick = () => weltZeigen();
   $('weltMenue').onclick = menue; $('angriff').onclick = () => { const id = $('angriff').feld; if (id < 0) feldzuege(); else if (welt.angreifbar(id)) start({ feld: id }); else if (welt.wem(id) === 1) start({ feld: id, nochmal: true, pech: 0 }); }; $('pauseKnopf').onclick = pause;
   $('ton').onclick = () => { stand.ton = !stand.ton; sichern(); $('ton').textContent = stand.ton ? 'Ton ist an' : 'Ton ist aus'; klang([523]); };
-  $('datenschutz').onclick = () => fenster('Datenschutz', 'Das Spiel erhebt, überträgt und teilt keine Daten. Spielstand und Einstellungen liegen nur auf deinem Gerät. Ist die Android-Sicherung eingeschaltet, kann Android den Spielstand in deinem eigenen Google-Konto sichern. Vollständige Erklärung: github.com/phillhf/sporenflut', [['Zurück', menue]]);
+  $('datenschutz').onclick = () => fenster('Datenschutz', 'Der Anbieter bekommt keine Daten. Spielstand und Einstellungen liegen nur auf deinem Gerät. Im Mehrspieler verbinden sich die Handys direkt über Bluetooth oder euer WLAN, ganz ohne Server. Dabei gehen nur dein Spielername, dein General und deine Spielzüge an die Mitspieler. Ist die Android-Sicherung eingeschaltet, kann Android den Spielstand in deinem eigenen Google-Konto sichern. Vollständige Erklärung: github.com/phillhf/sporenflut', [['Zurück', menue]]);
   // Zurück-Taste von Android: true = hier erledigt, false = App verlassen
   window.zurueckTaste = () => {
+    if (runde || !$('mehr').hidden) { if (bauId >= 0) { bauId = -1; bauZeigen(); } else if (modus) { modus = null; lage(); } else mehr.zurueck(); return true; }
     if (!$('feldzuege').hidden) { weltZeigen(); return true; }
     if (!$('werkstatt').hidden) { werkVon(); return true; }
     if (!$('sammlung').hidden) { sammlungVon(); return true; }
@@ -593,7 +639,19 @@
   window.pausieren = pause;
   document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
   addEventListener('resize', masse);
-  window.krieg = { heute, generaele, sammlung, menue, get spiel() { return spiel; }, welt, feldzugWaehlen, start, weltZeigen, stand, ort: k => ({ x: OX + k.x * M / dpr, y: OY + k.y * M / dpr }) };
+  // ---------- Mehrspieler ----------
+  const mehr = window.Mehrspieler({ $, F, Z, R, stand, sichern, zeige, fenster, menue, portrait, klang, sagen,
+    setze(r) { runde = r; if (!r) { ich = 1; kam = null; $('hud').className = ''; } },
+    laeuft(an) { if (laeuft === an) return; laeuft = an; if (!an) { wahl.clear(); zeiger = null; ziel = -1; modus = null; bauId = -1; haende.clear(); schub = null; kneif = false; bauZeigen(); } },
+    beginnen() { // Karte ist da
+      spiel = runde.spiel; ich = runde.ich; aufWelt = false; mission = { mehr: true, name: 'Mehrspieler' }; kam = null; haltAlt = -1; leeren(); gesendet = 0; uhr = 0; schussTakt = 0; hinweisBis = 0; erklaert = {};
+      GRIFFE.forEach(w => { $(w).hidden = false; }); $('unten').className = ''; $('unten').style.gridTemplateColumns = ''; portrait($('general').firstChild, spiel.kopf[ich].general, ich); $('hud').className = 'gross'; masse(); folgt.push('Zwei Finger zoomen. Neben deinem Land kannst du die Karte schieben.');
+    },
+    ersetzen() { spiel = runde.spiel; ich = runde.ich; haltAlt = -1; schmutzig = true; wellen = []; wache = []; },
+    raeumen() { spiel = null; laeuft = false; bauId = -1; $('bau').hidden = true; kam = null; neueDemo(); }
+  });
+  $('mehrspieler').onclick = mehr.oeffnen;
+  window.krieg = { mehr, get runde() { return runde; }, get kam() { return kam; }, get ich() { return ich; }, heute, generaele, sammlung, menue, get spiel() { return spiel; }, welt, feldzugWaehlen, start, weltZeigen, stand, ort: k => ({ x: OX + k.x * M / dpr, y: OY + k.y * M / dpr }) };
   welt.laden(stand.feldzug); if (!stand.welt[welt.w.heimat]) weltAnfang();
   if (stand.offen < 2 && welt.erobert() === welt.w.gebiete.length) stand.offen = 2;
   if (stand.orden === null) { // Siege aus der Zeit vor der Werkstatt nachträglich belohnen

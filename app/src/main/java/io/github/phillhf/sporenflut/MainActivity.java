@@ -1,6 +1,7 @@
 package io.github.phillhf.sporenflut;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.graphics.Insets;
 import android.os.Build;
 import android.os.Bundle;
@@ -14,6 +15,7 @@ import android.window.OnBackInvokedDispatcher;
 public class MainActivity extends Activity {
     private static final int GRUND = 0xFF1D7391;
     private WebView web;
+    private Funk funk;
 
     @Override
     protected void onCreate(Bundle stand) {
@@ -27,6 +29,9 @@ public class MainActivity extends Activity {
         web.getSettings().setDomStorageEnabled(true);
         web.getSettings().setMediaPlaybackRequiresUserGesture(false);
         web.getSettings().setTextZoom(100);
+        web.getSettings().setBlockNetworkLoads(true); // die Anzeige selbst geht nie ins Netz
+        funk = new Funk(this, web);
+        web.addJavascriptInterface(funk, "Funk");
         rahmen.addView(web);
         // Abstand zu Statusleiste, Navigationsleiste und Kameraloch
         rahmen.setOnApplyWindowInsetsListener((v, i) -> {
@@ -60,6 +65,18 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    public void onRequestPermissionsResult(int anfrage, String[] rechte, int[] ja) {
+        super.onRequestPermissionsResult(anfrage, rechte, ja);
+        funk.rechteAntwort(anfrage, ja);
+    }
+
+    @Override
+    protected void onActivityResult(int anfrage, int ergebnis, Intent daten) {
+        super.onActivityResult(anfrage, ergebnis, daten);
+        funk.antwort(anfrage);
+    }
+
+    @Override
     protected void onPause() {
         web.evaluateJavascript("window.pausieren && pausieren()", null);
         web.onPause();
@@ -74,6 +91,7 @@ public class MainActivity extends Activity {
 
     @Override
     protected void onDestroy() {
+        funk.ende();
         web.destroy();
         super.onDestroy();
     }
