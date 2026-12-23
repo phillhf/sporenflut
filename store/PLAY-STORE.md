@@ -1,4 +1,4 @@
-# Sporenflut im Play Store veröffentlichen
+# Island Generals im Play Store veröffentlichen
 
 Alles, was die App liefern muss, liegt in diesem Ordner. Die Schritte in der Play Console kann nur der Kontoinhaber machen.
 
@@ -8,7 +8,7 @@ Bei einem privaten Entwicklerkonto, das nach November 2023 angelegt wurde, verla
 ## 1. App anlegen
 | Feld | Eintrag |
 |---|---|
-| App-Name | `Sporenflut: Pilz-Strategie` |
+| App-Name | `Island Generals: Red vs Blue` (höchstens 30 Zeichen) |
 | Standardsprache | Deutsch (de-DE) |
 | App oder Spiel | Spiel |
 | Preis | Kostenlos (lässt sich später nicht auf kostenpflichtig ändern) |
@@ -53,7 +53,7 @@ Kategorie: **Strategie**. Die Kontakt-E-Mail ist Pflicht und öffentlich sichtba
 
 ## 5. Hochladen
 1. `pwsh werkzeuge/bauen.ps1` ausführen.
-2. Interner Test → Release erstellen → `ausgabe/Sporenflut-<Version>-NUR-PLAY-STORE.aab` hochladen und selbst ausprobieren.
+2. Interner Test → Release erstellen → `ausgabe/Island-Generals-<Version>-NUR-PLAY-STORE.aab` hochladen und selbst ausprobieren.
 3. Geschlossener Test, danach Zugang zur Produktion beantragen.
 
 **Länder:** zum Start **nur Deutschland**. Das wird je Track eingestellt, unter „Länder/Regionen“ beim geschlossenen Test

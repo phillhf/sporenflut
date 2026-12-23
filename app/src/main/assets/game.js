@@ -35,7 +35,7 @@
   // ---------- Leinwände ----------
   let B = 0, H = 0, dpr = 1, M = 1, OX = 0, OY = 0, meer = null, land = null, deko = null, schmutzig = true, bilder = {}, pfade = [];
   let spiel = null, demo = null, mission = null, aufWelt = false, laeuft = false, wahl = new Set(), anker = -1, finger = null, zeiger = null, ziel = -1, modus = null;
-  let teile = [], wellen = [], wache = [], uhr = 0, ende = 0, gesendet = 0, wackel = 0, hinweisBis = 0, folgt = [], griffAb = null, bauId = -1, erklaert = {}, schussTakt = 0, schuesse = [];
+  let teile = [], wellen = [], wache = [], uhr = 0, ende = 0, gesendet = 0, wackel = 0, hinweisBis = 0, folgt = [], griffAb = null, bauId = -1, erklaert = {}, tipp = null, schussTakt = 0, schuesse = [];
 
   function leinwand(b, h) { const l = document.createElement('canvas'); l.width = Math.max(1, Math.ceil(b)); l.height = Math.max(1, Math.ceil(h)); return l; }
   const PHASEN = [0, 0.7, 1, 0.7, 0, -0.7, -1, -0.7];
@@ -297,10 +297,11 @@
     if (folgt.length) return sagen(folgt.shift(), 6);
     if (!gesendet) $('hinweis').textContent = 'Wische von deinem Gebiet in ein Nachbargebiet.';
     else if (reif && !stand.generalErklaert) { stand.generalErklaert = true; sichern(); sagen(`${R.GENERAELE[spiel.general].name} ist bereit! Tippe oben rechts auf das Bild: ${R.GENERAELE[spiel.general].kann}.`, 7); }
-    else if (!stand.bauErklaert && spiel.bau.length && spiel.gebiete.some(g => g.besitzer === 1 && g.art === 'stadt' && g.zahl > 18)) { stand.bauErklaert = true; sichern(); sagen('Tippe eine deiner Städte kurz an. Für ein paar Soldaten kannst du sie ausbauen.', 7); }
+    else if (!stand.bauErklaert && spiel.bau.length && spiel.gebiete.some(g => g.besitzer === 1 && g.art === 'stadt' && g.zahl > 18)) { stand.bauErklaert = true; sichern(); sagen('Tippe doppelt auf eine deiner Städte. Für ein paar Soldaten kannst du sie ausbauen.', 7); }
     else if (!erklaert.griff && spiel.frei.bomben && b >= R.EINSATZ.bomben.preis && uhr > 12) { erklaert.griff = 1; sagen('Du kannst eingreifen: Tippe unten auf Bomben oder Fallschirme.', 5); } else $('hinweis').textContent = '';
   }
-  function leeren() { teile = []; wellen = []; wache = []; schuesse = []; folgt = []; wahl.clear(); zeiger = null; ziel = -1; modus = null; ende = 0; wackel = 0; bauId = -1; }
+  function leeren() { teile = []; wellen = []; wache = []; schuesse = []; folgt = []; wahl.clear(); zeiger = null; ziel = -1; modus = null; ende = 0; wackel = 0; bauId = -1; tippWeg(); }
+  const tippWeg = () => { if (tipp) clearTimeout(tipp.uhr); tipp = null; };
   function neueDemo() {
     demo = new R.Spiel(1 + Math.floor(Math.random() * 60)); let takt = 1; const alt = demo.lauf;
     demo.lauf = function (dt) { alt.call(this, dt); if ((takt -= dt) <= 0) { takt = 1.8; this.kiZug(1, 1.2); this.kiEingriff(1); } };
@@ -429,7 +430,8 @@
 
   // ---------- Ausbauen in der Schlacht ----------
   function bauZeigen() {
-    const k = $('bau'), g = spiel && spiel.gebiete[bauId]; if (!g || g.besitzer !== 1 || g.art !== 'stadt' || !laeuft || spiel.sieger) { bauId = -1; k.hidden = true; return; }
+    const k = $('bau'), g = spiel && spiel.gebiete[bauId]; if (!g || g.besitzer !== 1 || g.art !== 'stadt' || !laeuft || spiel.sieger) { bauId = -1; k.hidden = true; if (spiel) spiel.halt = -1; return; }
+    spiel.halt = bauId;
     if (+k.dataset.id !== bauId || k.hidden) {
       k.dataset.id = bauId; k.innerHTML = ''; k.hidden = false;
       for (const art of spiel.bau) {
@@ -506,6 +508,18 @@
     if (!wahl.has(anker)) anker = wahl.size ? [...wahl].pop() : -1; // Startgebiet ging unterwegs verloren
     ziel = anker < 0 ? -1 : spiel.zielSuchen(anker, [...wahl], finger.x, finger.y, px);
   }
+  function getippt(k, zeit) { // Zeit der Berührung zählt, damit es auch bei Rucklern klappt
+    if (griffAb.doppelt) { tippWeg(); return ausbauen(k); }
+    if (griffAb.offen >= 0) return tippWeg(); // hat nur das Baumenü geschlossen
+    tippWeg(); const sp = spiel; tipp = { k, zeit, uhr: setTimeout(() => { if (spiel === sp && laeuft && sp.gebiete[k].besitzer === 1 && sp.routeEnde(k)) { sagen('Route beendet.', 3); klang([392, 294], 0.03); } }, 450) };
+  }
+  function ausbauen(k) {
+    const g = spiel.gebiete[k]; if (g.besitzer !== 1) return;
+    if (!spiel.bau.length) return sagen('Ausbauen lernst du bald. Dafür brauchst du zuerst Kasernen.', 3);
+    if (g.art !== 'stadt') return sagen('Hier steht schon etwas Besonderes. Ausbauen kannst du nur Städte.', 3);
+    bauId = k; bauZeigen(); klang([523, 659], 0.03);
+    const n = Math.min(...spiel.bau.map(a => spiel.bauPreis(a, 1))) + 1; if (g.zahl < n) sagen(`Noch zu wenig Soldaten: Du brauchst mindestens ${n}. Solange das Menü offen ist, bleiben alle hier.`, 5);
+  }
   function einsatzWaehlen() {
     const g = spiel.gebietBei(finger.x, finger.y);
     if (g < 0 || spiel.eingreifen(modus, g, 1)) { modus = null; hinweisBis = 0; } else sagen(modus === 'hilfe' ? 'Fallschirmjäger landen nur in deinen eigenen Gebieten.' : 'Bomben gehen nur auf fremde Gebiete.', 3);
@@ -516,19 +530,17 @@
     if (!spiel || !laeuft || (zeiger !== null && !e.isPrimary)) return; const offen = bauId; bauId = -1; bauZeigen();
     wahl.clear(); zeiger = null; finger = inWelt(e); if (modus) return einsatzWaehlen();
     const k = spiel.startSuchen(finger.x, finger.y, dpr / M, 1); if (k < 0) return;
-    zeiger = e.pointerId; try { feld.setPointerCapture(zeiger); } catch (x) { /* nicht nötig */ } wahl.add(k); ziel = anker = k; griffAb = { x: e.clientX, y: e.clientY, weit: 0, offen };
+    zeiger = e.pointerId; try { feld.setPointerCapture(zeiger); } catch (x) { /* nicht nötig */ } wahl.add(k); ziel = anker = k; griffAb = { x: e.clientX, y: e.clientY, weit: 0, offen, doppelt: !!tipp && tipp.k === k && e.timeStamp - tipp.zeit < 450 }; if (griffAb.doppelt) clearTimeout(tipp.uhr);
   });
   feld.addEventListener('pointermove', e => { if (aufWelt) return welt.zieht(e); if (e.pointerId === zeiger && laeuft) { griffAb.weit = Math.max(griffAb.weit, Math.hypot(e.clientX - griffAb.x, e.clientY - griffAb.y)); bewegt(e); } });
   feld.addEventListener('pointerup', e => {
     if (aufWelt) return welt.hoch(e);
     if (e.pointerId !== zeiger) return; zeiger = null;
     if (spiel && laeuft) {
-      if (griffAb.weit < 14) { // nur angetippt: Route beenden, sonst ausbauen
-        const k = [...wahl][0], bar = k !== undefined && spiel.gebiete[k].art === 'stadt' && spiel.bau.length > 0;
-        if (k !== undefined && spiel.routeEnde(k)) { sagen('Route beendet.' + (bar ? ' Tippe noch einmal, um auszubauen.' : ''), 3); klang([392, 294], 0.03); }
-        else if (bar && griffAb.offen !== k) { bauId = k; bauZeigen(); }
-        wahl.clear(); ziel = -1; return;
+      if (griffAb.weit < 18) { // zweimal tippen öffnet das Baumenü, einmal tippen beendet die Route
+        const k = [...wahl][0]; wahl.clear(); ziel = -1; if (k !== undefined) getippt(k, e.timeStamp); return;
       }
+      tippWeg();
       bewegt(e); let ok = false;
       if (ziel >= 0) wahl.forEach(id => { if (id !== ziel && spiel.routeLegen(id, ziel, stand.menge, 1)) ok = true; });
       if (ok) {

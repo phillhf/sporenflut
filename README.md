@@ -1,6 +1,6 @@
-# Spielzeugkrieg (Arbeitstitel)
+# Island Generals: Red vs Blue
 
-Strategiespiel in Echtzeit für Android: Rot gegen Blau auf einer Spielzeuginsel. Nachfolger von Sporenflut, derzeit als Testversion.
+Strategiespiel in Echtzeit für Android: Rot gegen Blau auf einer Spielzeuginsel. Bis Version 0.2.1 hieß das Spiel Sporenflut, daher der Name des Repos.
 Ohne Werbung, ohne Internet, ohne Berechtigungen.
 
 ## Installation
@@ -15,10 +15,10 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 - Neue Gebäude und Fähigkeiten kommen nach und nach dazu. Nach Niederlagen lässt der Gegner nach.
 - Vom eigenen Gebiet in ein Nachbargebiet wischen: Truppen greifen an oder verstärken.
 - Über mehrere eigene Gebäude wischen: Sie schicken gemeinsam.
-- Jeder Wisch bleibt bestehen: Das Gebiet schickt laufend weiter, bis man es antippt oder neu wischt. Bei „Hälfte“ bleibt die andere Hälfte als Wache, bei „Alle“ geht alles.
+- Jeder Wisch bleibt bestehen: Das Gebiet schickt laufend weiter, bis man es einmal antippt oder neu wischt. Bei „Hälfte“ bleibt die andere Hälfte als Wache, bei „Alle“ geht alles.
 - Gebäude: Stadt, Kaserne (mehr Nachschub), Burg (hält viel aus), Reiterhof (schnelle Reiter), Panzerwerk (langsame, starke Panzer), Geschützturm (schießt auf Feinde in der Nähe).
 - Wilde Gebiete: Aufzieh-Dinos plündern Nachbarn. Wer sie besiegt, bekommt Truppen und Befehlspunkte.
-- Ausbauen: Eigene Stadt antippen und gegen Soldaten zu Kaserne, Burg oder Geschützturm machen.
+- Ausbauen: Doppelt auf eine eigene Stadt tippen und sie gegen Soldaten zu Kaserne, Burg oder Geschützturm machen.
 - Generäle: sechs Figuren mit eigener Fähigkeit, freigeschaltet durch Bosse und Feldzüge.
 - Sterne: bis zu drei je Feld. Eroberte Felder lassen sich ohne Risiko wiederholen.
 - Tagesinsel: jeden Tag eine neue Insel mit Sonderregel, ohne Internet.
@@ -36,7 +36,7 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 ## Testen
     node --test tests/regeln.test.js tests/ziele.test.js tests/neues.test.js
     node tests/balance.js      (Schwierigkeit)
-    node tests/ablauf.js, ablauf-ziele.js, ablauf-groessen.js, ablauf-neues.js      (Oberfläche in unsichtbarem Edge/Chrome)
+    node tests/ablauf.js, ablauf-ziele.js, ablauf-groessen.js, ablauf-neues.js, ablauf-bauen.js      (Oberfläche in unsichtbarem Edge/Chrome)
 
 ## Bauen
     pwsh werkzeuge/bauen.ps1      (Tests, APK und AAB nach ausgabe/)

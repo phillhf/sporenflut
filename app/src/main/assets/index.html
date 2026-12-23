@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<title>Spielzeugkrieg</title>
+<title>Island Generals</title>
 <style>
 :root{--boden:#0f3a4c;--tafel:#123445;--taste:#1f5066;--licht:#fff8e6;--matt:#a9cbd6;--gold:#ffd23f;--dunkel:#2b2100;--rot:#e8402f;--blau:#2f74ea}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -20,7 +20,7 @@ p{margin:0}
 .schirm{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:24px 20px}
 .schirm>*{width:100%;max-width:440px}
 #start{background:linear-gradient(transparent 30%,#0b2a38ee 60%);justify-content:flex-end;gap:12px}
-#start{overflow:hidden auto;touch-action:pan-y;scrollbar-width:none}#start h1{margin-top:auto}
+#start{overflow:hidden auto;touch-action:pan-y;scrollbar-width:none}#start h1{margin-top:auto}#start>.matt{color:var(--licht);font-weight:600;text-shadow:0 0 6px #0b2a38,0 0 6px #0b2a38,0 1px 3px #000}
 .drei{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.drei button,.paar button{padding:8px 6px}
 .drei small,.paar small{display:block;font-size:13px;font-weight:500;opacity:.8;line-height:1.2}
 .wahl{display:grid;grid-template-columns:auto repeat(3,1fr);gap:4px;align-items:center;background:var(--tafel);border-radius:14px;padding:4px 4px 4px 16px;font-weight:600}.wahl span{padding-right:12px}
@@ -104,7 +104,7 @@ p{margin:0}
     <button class="griff" id="hilfe"><svg viewBox="0 0 36 36"><path d="M3 17C4 1 32 1 33 17q-5-4-10 0-5-4-10 0-5-4-10 0z" fill="#fff" stroke="#15141b" stroke-width="2"/><path d="M4 17l13 13M32 17L19 30M13 17l4 12M23 17l-4 12" stroke="#15141b" stroke-width="1.6"/><rect x="13" y="26" width="10" height="9" rx="2" fill="#c98a4b" stroke="#15141b" stroke-width="2"/></svg>Fallschirme</button></div>
 </div>
 <main id="start" class="schirm">
-  <h1>Spielzeug<br>krieg</h1><p class="matt">Für wen kämpfst du?</p>
+  <h1>Island<br>Generals</h1><p class="matt">Red vs Blue – für wen kämpfst du?</p>
   <div class="paar"><button class="seite" id="rot">Rot</button><button class="seite" id="blau">Blau</button></div>
   <button class="haupt" id="feldzug"></button>
   <div class="paar"><button class="haupt zwei" id="endlos"></button><button class="haupt tag" id="tag"></button></div>

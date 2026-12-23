@@ -27,7 +27,7 @@ require('./browser.js')(async ({ cdp, js, finger, datei, T, fehler }) => {
   for (const [p, q] of [[0, 1], [1, 2]]) for (let i = 1; i <= 8; i++) { await finger('touchMove', { x: w[p].x + (w[q].x - w[p].x) * i / 8, y: w[p].y + (w[q].y - w[p].y) * i / 8 }); await T(16); }
   await finger('touchEnd'); await T(1500);
   assert.deepEqual(await routen(), [w[2].id, w[2].id, null]); assert.ok(await js(`return krieg.spiel.truppen.filter(t=>t.wem===1).length`) > 0); await foto('z-nachschub');
-  await finger('touchStart', w[0]); await finger('touchEnd'); await T(200);
+  await finger('touchStart', w[0]); await finger('touchEnd'); await T(700);
   assert.deepEqual(await routen(), [null, w[2].id, null], 'Antippen beendet Route nicht');
   // Hauptstadt mit Roboter; Turm in Aktion
   await js(`krieg.welt.w.gebiete.forEach(g=>{if(g.id!==krieg.welt.w.haupt)krieg.stand.welt[g.id]=1});krieg.start({feld:krieg.welt.w.haupt})`); await T(700); await foto('z-finale');

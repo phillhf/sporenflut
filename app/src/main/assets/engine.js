@@ -498,7 +498,7 @@
         if (g.route !== null && !g.auftrag && g.zahl >= g.wache + 4) {
           const weg = this.weg(g.id, g.route); if (weg) { g.auftrag = { weg, menge: Math.floor(g.zahl) - g.wache }; g.reihe = g.reihe || 0; }
         }
-        if (!g.auftrag) continue;
+        if (!g.auftrag || g.id === this.halt) continue; // offenes Baumenü: Soldaten sammeln sich, die Route wartet
         g.takt += dt * AUSSTOSS * (g.besitzer === 1 && this.sturm > 0 ? 2 : 1);
         while (g.auftrag) {
           let art = this.regel === 'panzer' ? 'panzer' : ARTEN[g.art].einheit; const m = Math.min(g.auftrag.menge, Math.floor(g.zahl));
