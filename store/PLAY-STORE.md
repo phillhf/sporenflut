@@ -32,7 +32,7 @@ SHA-256 des Schlüssels: `AA:5F:D9:A4:1F:12:1D:0F:62:5B:BA:FB:B2:94:9C:D7:FC:AC:
 | Werbung | Nein |
 | Datensicherheit | Erhebt und teilt keine Daten |
 | Zielgruppe | 13 Jahre und älter (jüngere Gruppen lösen Googles strengere Familienregeln aus) |
-| Einstufung (IARC) | Kategorie Spiel; Gewalt: Ja, nur gegen Fantasiefiguren (fantastisch, kindgerecht, unrealistisch, häufig aus Entfernung, kein Blut), ergibt USK 6; Sexualität, Sprache, Drogen, Glücksspiel, Käufe, Austausch zwischen Nutzern, Standort: jeweils Nein |
+| Einstufung (IARC) | Kategorie Spiel; Gewalt: Ja, gegen Menschen (Soldaten) und gegen nicht-menschliche Figuren (Dinos, Roboter, Panzer), jeweils fantastisch, kindgerecht, unrealistisch, häufig aus Entfernung, kein Blut, kein realistisches Kriegsszenario; ergibt USK 6 (neu ausgefüllt am 23.12.2026); Sexualität, Sprache, Drogen, Glücksspiel, Käufe, Austausch zwischen Nutzern, Standort: jeweils Nein |
 | Nachrichten, Gesundheit, Finanzen, Behörde | Nein |
 
 Der Hinweis zum Datenschutz muss auch in der App stehen: seit 0.2.1 im Startmenü unter „Datenschutz“.
