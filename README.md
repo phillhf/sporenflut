@@ -27,7 +27,7 @@ APK aus dem neuesten [Release](../../releases) auf dem Handy öffnen und die Ins
 - Eingreifen: Bomben auf fremde, Fallschirmjäger in eigene Gebiete. Wer zurückliegt, bekommt Befehlspunkte schneller.
 
 ## Mehrspieler
-Ab 0.4.0-test1, noch in der Erprobung:
+Ab 0.4.0. Über Bluetooth zu zweit auf echten Handys gespielt; WLAN und Runden zu dritt oder zu viert sind bisher nur automatisch getestet:
 - 2 bis 4 Handys, jeder gegen jeden, jeder mit eigener Farbe. Einer tippt auf „Spiel eröffnen“, die anderen auf „Beitreten“.
 - Bluetooth: Handys nah beieinander. Bis Android 11 müssen sie vorher in den Bluetooth-Einstellungen gekoppelt sein, weil das Spiel den Standort nicht abfragt.
 - WLAN: alle im selben Netz oder im Hotspot eines Handys. Ein Internetzugang ist nicht nötig.
